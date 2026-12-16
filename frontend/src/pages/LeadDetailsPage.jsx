@@ -6,6 +6,15 @@ import ConfirmDialog from '../components/ConfirmDialog';
 import StatusBadge from '../components/StatusBadge';
 import { formatDate, formatDateTime, getFollowUpBadge } from '../utils/formatters';
 
+function addDaysYmd(days) {
+  const d = new Date();
+  d.setDate(d.getDate() + days);
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
 export default function LeadDetailsPage() {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -25,6 +34,8 @@ export default function LeadDetailsPage() {
   const [formErrors, setFormErrors] = useState({});
   const [submittingUpdate, setSubmittingUpdate] = useState(false);
 
+  const [changingStage, setChangingStage] = useState(false);
+  const [copiedPhone, setCopiedPhone] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
 
@@ -53,6 +64,7 @@ export default function LeadDetailsPage() {
           {
             id: leadData.status_id,
             name: leadData.status_name || 'Current status',
+            color: leadData.status_color || 'secondary',
             is_active: 0,
           },
         ];
@@ -74,6 +86,39 @@ export default function LeadDetailsPage() {
   useEffect(() => {
     fetchDetails();
   }, [fetchDetails]);
+
+  const handleStageSwitch = async (targetStatusId) => {
+    if (!lead || Number(lead.status_id) === Number(targetStatusId) || changingStage) return;
+    setChangingStage(true);
+    setFlash(null);
+
+    try {
+      const res = await axiosClient.patch(`/leads/${id}/status`, {
+        status_id: Number(targetStatusId),
+      });
+      const updated = res.data?.data?.lead;
+      if (updated) {
+        setLead(updated);
+        setStatusId(String(updated.status_id));
+        setFlash({ type: 'success', message: `Stage updated to ${updated.status_name}.` });
+      }
+    } catch (err) {
+      setFlash({ type: 'danger', message: extractApiError(err, 'Failed to change stage.').message });
+    } finally {
+      setChangingStage(false);
+    }
+  };
+
+  const handleCopyPhone = async () => {
+    if (!lead) return;
+    try {
+      await navigator.clipboard.writeText(`${lead.country_code}${lead.phone}`);
+      setCopiedPhone(true);
+      setTimeout(() => setCopiedPhone(false), 1800);
+    } catch {
+      // Clipboard unavailable
+    }
+  };
 
   const handleAddUpdate = async (e) => {
     e.preventDefault();
@@ -134,7 +179,7 @@ export default function LeadDetailsPage() {
     return (
       <div className="text-center py-5">
         <div className="spinner-border spinner-border-sm text-secondary" role="status" />
-        <p className="text-muted small mt-2 mb-0">Loading lead details</p>
+        <p className="text-muted small mt-2 mb-0">Loading lead record</p>
       </div>
     );
   }
@@ -155,9 +200,15 @@ export default function LeadDetailsPage() {
     );
   }
 
+  const activeStages = statuses.filter((s) => Number(s.is_active) === 1);
+  const currentStageIndex = activeStages.findIndex((s) => Number(s.id) === Number(lead.status_id));
+  const latestScheduled = updates.find((u) => Boolean(u.next_interaction_date));
+  const nextFollowUpBadge = latestScheduled ? getFollowUpBadge(latestScheduled.next_interaction_date) : null;
+
   return (
     <div>
-      <div className="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-2 mb-4">
+      {/* Record Header */}
+      <div className="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-2 mb-3">
         <div>
           <nav aria-label="breadcrumb">
             <ol className="breadcrumb small mb-1">
@@ -179,10 +230,10 @@ export default function LeadDetailsPage() {
 
         <div className="d-flex flex-wrap gap-2">
           <Link to="/leads" className="btn btn-outline-secondary">
-            Back
+            All leads
           </Link>
           <Link to={`/leads/${lead.id}/edit`} className="btn btn-outline-secondary">
-            Edit
+            Edit details
           </Link>
           <button
             type="button"
@@ -198,85 +249,194 @@ export default function LeadDetailsPage() {
         <AlertMessage type={flash.type} message={flash.message} onClose={() => setFlash(null)} />
       )}
 
+      {/* Stage Progression Bar */}
+      {activeStages.length > 0 && (
+        <div className="card mb-4">
+          <div className="card-body py-3">
+            <div className="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-2 mb-2">
+              <span className="small fw-medium text-secondary">Pipeline stage</span>
+              <span className="small text-muted">Click a stage to move this lead</span>
+            </div>
+            <div className="stage-stepper">
+              {activeStages.map((st, idx) => {
+                const isCurrent = Number(st.id) === Number(lead.status_id);
+                const isPassed = currentStageIndex >= 0 && idx < currentStageIndex;
+                const dotColor = ['primary', 'secondary', 'success', 'danger', 'warning', 'info', 'dark'].includes(
+                  st.color
+                )
+                  ? st.color
+                  : 'secondary';
+
+                return (
+                  <button
+                    key={st.id}
+                    type="button"
+                    disabled={changingStage || isCurrent}
+                    onClick={() => handleStageSwitch(st.id)}
+                    className={`stage-step-btn ${isCurrent ? 'is-current' : isPassed ? 'is-passed' : ''}`}
+                  >
+                    <span className={`status-dot status-dot-${dotColor}`} aria-hidden="true" />
+                    <span>{st.name}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Split Workspace: Record Sidebar (Left) + Activity & Composer (Right) */}
       <div className="row g-4">
-        <div className="col-12 col-lg-5">
+        <div className="col-12 col-lg-4">
           <div className="card mb-4">
-            <div className="card-header">Lead information</div>
+            <div className="card-header">Contact &amp; record</div>
             <div className="card-body">
-              <dl className="row mb-0 gy-2">
-                <dt className="col-5 text-muted fw-normal small">Lead ID</dt>
+              <div className="mb-3 pb-3 border-bottom">
+                <div className="small text-muted mb-1">Phone number</div>
+                <div className="d-flex align-items-center justify-content-between gap-2">
+                  <span className="fs-6 fw-semibold tabular-nums">
+                    {lead.country_code} {lead.phone}
+                  </span>
+                  <button
+                    type="button"
+                    className="btn btn-outline-secondary btn-sm"
+                    onClick={handleCopyPhone}
+                  >
+                    {copiedPhone ? 'Copied' : 'Copy'}
+                  </button>
+                </div>
+              </div>
+
+              {latestScheduled?.next_interaction_date && (
+                <div className="mb-3 pb-3 border-bottom">
+                  <div className="small text-muted mb-1">Scheduled follow-up</div>
+                  <div className="d-flex align-items-center justify-content-between">
+                    <span className="fw-medium tabular-nums">
+                      {formatDate(latestScheduled.next_interaction_date)}
+                    </span>
+                    {nextFollowUpBadge && (
+                      <span
+                        className={`small fw-medium ${
+                          nextFollowUpBadge.variant === 'danger' ? 'text-danger' : 'text-secondary'
+                        }`}
+                      >
+                        {nextFollowUpBadge.label}
+                      </span>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              <dl className="row mb-0 gy-2 small">
+                <dt className="col-5 text-muted fw-normal">Lead ID</dt>
                 <dd className="col-7 tabular-nums">#{lead.id}</dd>
 
-                <dt className="col-5 text-muted fw-normal small">Name</dt>
-                <dd className="col-7 fw-medium">{lead.name}</dd>
-
-                <dt className="col-5 text-muted fw-normal small">Country code</dt>
+                <dt className="col-5 text-muted fw-normal">Country code</dt>
                 <dd className="col-7 tabular-nums">{lead.country_code}</dd>
 
-                <dt className="col-5 text-muted fw-normal small">Phone</dt>
-                <dd className="col-7 tabular-nums">{lead.phone}</dd>
-
-                <dt className="col-5 text-muted fw-normal small">Status</dt>
-                <dd className="col-7">
-                  <StatusBadge
-                    name={lead.status_name}
-                    color={lead.status_color}
-                    isActive={lead.status_is_active}
-                  />
-                </dd>
-
-                <dt className="col-5 text-muted fw-normal small">Created by</dt>
+                <dt className="col-5 text-muted fw-normal">Owner</dt>
                 <dd className="col-7">
                   <div>{lead.creator_name || '—'}</div>
-                  {lead.creator_email && <small className="text-muted">{lead.creator_email}</small>}
+                  {lead.creator_email && <div className="text-muted">{lead.creator_email}</div>}
                 </dd>
 
-                <dt className="col-5 text-muted fw-normal small">Created</dt>
-                <dd className="col-7 small text-muted tabular-nums">{formatDateTime(lead.created_at)}</dd>
+                <dt className="col-5 text-muted fw-normal">Created</dt>
+                <dd className="col-7 text-muted tabular-nums">{formatDateTime(lead.created_at)}</dd>
 
-                <dt className="col-5 text-muted fw-normal small">Updated</dt>
-                <dd className="col-7 small text-muted tabular-nums mb-0">{formatDateTime(lead.updated_at)}</dd>
+                <dt className="col-5 text-muted fw-normal">Updated</dt>
+                <dd className="col-7 text-muted tabular-nums mb-0">{formatDateTime(lead.updated_at)}</dd>
               </dl>
             </div>
           </div>
+        </div>
 
-          <div className="card">
-            <div className="card-header">Add follow-up update</div>
+        <div className="col-12 col-lg-8">
+          {/* Activity Composer */}
+          <div className="card mb-4">
+            <div className="card-header">Log call or follow-up</div>
             <div className="card-body">
               <form onSubmit={handleAddUpdate} noValidate>
-                <div className="mb-3">
-                  <label htmlFor="updateStatus" className="form-label">
-                    Status <span className="text-danger">*</span>
-                  </label>
-                  <select
-                    id="updateStatus"
-                    className={`form-select ${formErrors.status_id ? 'is-invalid' : ''}`}
-                    value={statusId}
-                    onChange={(e) => {
-                      setStatusId(e.target.value);
-                      if (formErrors.status_id) setFormErrors((p) => ({ ...p, status_id: '' }));
-                    }}
-                    required
-                  >
-                    <option value="">Select status</option>
-                    {statuses.map((st) => (
-                      <option key={st.id} value={String(st.id)}>
-                        {st.name}{Number(st.is_active) === 0 ? ' (Inactive)' : ''}
-                      </option>
-                    ))}
-                  </select>
-                  {formErrors.status_id && <div className="invalid-feedback">{formErrors.status_id}</div>}
+                <div className="row g-3 mb-3">
+                  <div className="col-12 col-md-5">
+                    <label htmlFor="updateStatus" className="form-label">
+                      Stage <span className="text-danger">*</span>
+                    </label>
+                    <select
+                      id="updateStatus"
+                      className={`form-select ${formErrors.status_id ? 'is-invalid' : ''}`}
+                      value={statusId}
+                      onChange={(e) => {
+                        setStatusId(e.target.value);
+                        if (formErrors.status_id) setFormErrors((p) => ({ ...p, status_id: '' }));
+                      }}
+                      required
+                    >
+                      <option value="">Select status</option>
+                      {statuses.map((st) => (
+                        <option key={st.id} value={String(st.id)}>
+                          {st.name}{Number(st.is_active) === 0 ? ' (Inactive)' : ''}
+                        </option>
+                      ))}
+                    </select>
+                    {formErrors.status_id && <div className="invalid-feedback">{formErrors.status_id}</div>}
+                  </div>
+
+                  <div className="col-12 col-md-7">
+                    <div className="d-flex justify-content-between align-items-center mb-1">
+                      <label htmlFor="nextInteractionDate" className="form-label mb-0">
+                        Next follow-up date <span className="text-muted fw-normal">(Optional)</span>
+                      </label>
+                      <div className="d-flex gap-1">
+                        <button
+                          type="button"
+                          className="btn btn-outline-secondary btn-sm py-0 px-2"
+                          onClick={() => setNextDate(addDaysYmd(1))}
+                        >
+                          Tomorrow
+                        </button>
+                        <button
+                          type="button"
+                          className="btn btn-outline-secondary btn-sm py-0 px-2"
+                          onClick={() => setNextDate(addDaysYmd(3))}
+                        >
+                          +3d
+                        </button>
+                        <button
+                          type="button"
+                          className="btn btn-outline-secondary btn-sm py-0 px-2"
+                          onClick={() => setNextDate(addDaysYmd(7))}
+                        >
+                          +7d
+                        </button>
+                      </div>
+                    </div>
+                    <input
+                      id="nextInteractionDate"
+                      type="date"
+                      className={`form-control ${formErrors.next_interaction_date ? 'is-invalid' : ''}`}
+                      value={nextDate}
+                      onChange={(e) => {
+                        setNextDate(e.target.value);
+                        if (formErrors.next_interaction_date) {
+                          setFormErrors((p) => ({ ...p, next_interaction_date: '' }));
+                        }
+                      }}
+                    />
+                    {formErrors.next_interaction_date && (
+                      <div className="invalid-feedback">{formErrors.next_interaction_date}</div>
+                    )}
+                  </div>
                 </div>
 
                 <div className="mb-3">
                   <label htmlFor="updateMessage" className="form-label">
-                    Message <span className="text-danger">*</span>
+                    Notes <span className="text-danger">*</span>
                   </label>
                   <textarea
                     id="updateMessage"
                     rows={3}
                     className={`form-control ${formErrors.message ? 'is-invalid' : ''}`}
-                    placeholder="Notes from call or discussion"
+                    placeholder="Call summary, discussion notes, or next steps"
                     value={message}
                     onChange={(e) => {
                       setMessage(e.target.value);
@@ -288,49 +448,29 @@ export default function LeadDetailsPage() {
                   {formErrors.message && <div className="invalid-feedback">{formErrors.message}</div>}
                 </div>
 
-                <div className="mb-3">
-                  <label htmlFor="nextInteractionDate" className="form-label">
-                    Next interaction date <span className="text-muted fw-normal">(Optional)</span>
-                  </label>
-                  <input
-                    id="nextInteractionDate"
-                    type="date"
-                    className={`form-control ${formErrors.next_interaction_date ? 'is-invalid' : ''}`}
-                    value={nextDate}
-                    onChange={(e) => {
-                      setNextDate(e.target.value);
-                      if (formErrors.next_interaction_date) {
-                        setFormErrors((p) => ({ ...p, next_interaction_date: '' }));
-                      }
-                    }}
-                  />
-                  {formErrors.next_interaction_date && (
-                    <div className="invalid-feedback">{formErrors.next_interaction_date}</div>
-                  )}
+                <div className="d-flex justify-content-end">
+                  <button type="submit" className="btn btn-primary" disabled={submittingUpdate}>
+                    {submittingUpdate && (
+                      <span className="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true" />
+                    )}
+                    Save update
+                  </button>
                 </div>
-
-                <button type="submit" className="btn btn-primary w-100" disabled={submittingUpdate}>
-                  {submittingUpdate && (
-                    <span className="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true" />
-                  )}
-                  Save update
-                </button>
               </form>
             </div>
           </div>
-        </div>
 
-        <div className="col-12 col-lg-7">
+          {/* Immutable Follow-up Timeline */}
           <div className="card">
             <div className="card-header d-flex justify-content-between align-items-center">
-              <span>Follow-up history</span>
+              <span>Activity timeline</span>
               <span className="small text-muted tabular-nums">
                 {updates.length} {updates.length === 1 ? 'entry' : 'entries'}
               </span>
             </div>
             <div className="card-body">
               {updates.length === 0 ? (
-                <div className="text-center py-5 text-muted small">
+                <div className="text-center py-4 text-muted small">
                   No updates logged yet.
                 </div>
               ) : (
@@ -360,7 +500,10 @@ export default function LeadDetailsPage() {
                           {upd.next_interaction_date && (
                             <div className="small text-muted mt-2 pt-2 border-top d-flex align-items-center gap-2 tabular-nums">
                               <span>
-                                Next follow-up: <strong className="text-dark fw-medium">{formatDate(upd.next_interaction_date)}</strong>
+                                Next follow-up:{' '}
+                                <strong className="text-dark fw-medium">
+                                  {formatDate(upd.next_interaction_date)}
+                                </strong>
                               </span>
                               {nextBadge && nextBadge.variant === 'danger' && (
                                 <span className="text-danger fw-medium">({nextBadge.label})</span>

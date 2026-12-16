@@ -1,8 +1,9 @@
 :root {
   --bg-canvas: #f7f6f3;
+  --bg-rail: #f2f0eb;
   --bg-surface: #ffffff;
-  --bg-subtle: #f0eee9;
-  --border-hairline: #e3e0d8;
+  --bg-subtle: #eceae4;
+  --border-hairline: #e2dfd7;
   --text-primary: #1c1917;
   --text-secondary: #57534e;
   --text-muted: #78716c;
@@ -10,7 +11,8 @@
   --accent-hover: #1e3a8a;
   --accent-soft: #eef2ff;
   --radius-control: 8px;
-  --radius-card: 12px;
+  --radius-card: 10px;
+  --rail-width: 236px;
 }
 
 body {
@@ -32,36 +34,83 @@ h1, h2, h3, h4, h5, h6 {
   font-variant-numeric: tabular-nums;
 }
 
-/* Top Navbar */
-.app-navbar {
-  background-color: var(--bg-surface);
-  border-bottom: 1px solid var(--border-hairline);
+/* CRM Workspace Shell */
+.crm-shell {
+  min-height: 100vh;
 }
 
-.app-navbar .navbar-brand {
+.crm-rail {
+  width: var(--rail-width);
+  background-color: var(--bg-rail);
+  border-right: 1px solid var(--border-hairline);
+  flex-shrink: 0;
+}
+
+.crm-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--border-hairline);
+  color: var(--text-primary);
+  text-decoration: none;
   font-weight: 600;
   font-size: 15px;
-  color: var(--text-primary);
-  letter-spacing: -0.01em;
 }
 
-.app-navbar .nav-link {
-  color: var(--text-secondary);
-  font-size: 14px;
+.crm-rail-section {
+  font-size: 12px;
   font-weight: 500;
-  padding: 6px 12px;
+  color: var(--text-muted);
+  padding: 20px 12px 6px;
+}
+
+.crm-rail-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 0 8px;
+}
+
+.crm-nav-link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 34px;
+  padding: 0 10px;
   border-radius: var(--radius-control);
-  transition: color 0.15s ease-out, background-color 0.15s ease-out;
+  border: 1px solid transparent;
+  color: var(--text-secondary);
+  text-decoration: none;
+  font-size: 13.5px;
+  font-weight: 500;
+  transition: background-color 0.15s ease-out, color 0.15s ease-out, border-color 0.15s ease-out;
 }
 
-.app-navbar .nav-link:hover {
+.crm-nav-link:hover {
   color: var(--text-primary);
-  background-color: var(--bg-subtle);
+  background-color: rgba(28, 25, 23, 0.04);
 }
 
-.app-navbar .nav-link.active {
+.crm-nav-link.active {
+  background-color: var(--bg-surface);
+  border-color: var(--border-hairline);
   color: var(--accent);
-  background-color: var(--accent-soft);
+}
+
+.crm-nav-icon {
+  width: 16px;
+  height: 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.crm-topbar {
+  height: 52px;
+  background-color: var(--bg-surface);
+  border-bottom: 1px solid var(--border-hairline);
 }
 
 /* Surfaces & Cards */
@@ -89,7 +138,7 @@ h1, h2, h3, h4, h5, h6 {
   border-radius: var(--radius-control);
   font-weight: 500;
   font-size: 13.5px;
-  padding: 7px 14px;
+  padding: 6px 14px;
   transition: background-color 0.15s ease-out, border-color 0.15s ease-out, color 0.15s ease-out;
 }
 
@@ -172,7 +221,29 @@ h1, h2, h3, h4, h5, h6 {
 .status-dot-danger { background-color: #dc2626; }
 .status-dot-dark { background-color: #334155; }
 
-/* Pipeline stacked bar on dashboard */
+/* Inline stage select inside table */
+.inline-stage-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 6px 2px 8px;
+  border: 1px solid var(--border-hairline);
+  border-radius: 6px;
+  background-color: var(--bg-surface);
+}
+
+.inline-stage-select {
+  border: 0;
+  background: transparent;
+  color: var(--text-primary);
+  font-size: 12.5px;
+  font-weight: 500;
+  padding-right: 4px;
+  cursor: pointer;
+  outline: none;
+}
+
+/* Pipeline Distribution Bar on Dashboard */
 .pipeline-bar {
   display: flex;
   height: 10px;
@@ -190,6 +261,126 @@ h1, h2, h3, h4, h5, h6 {
   opacity: 0.85;
 }
 
+/* CRM Pipeline / Kanban Board */
+.pipeline-board {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  padding-bottom: 12px;
+  align-items: flex-start;
+}
+
+.pipeline-col {
+  width: 276px;
+  min-width: 276px;
+  background-color: var(--bg-rail);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-card);
+  padding: 10px;
+  transition: border-color 0.15s ease-out, background-color 0.15s ease-out;
+}
+
+.pipeline-col.drag-over {
+  border-color: var(--accent);
+  background-color: var(--accent-soft);
+}
+
+.pipeline-col-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 4px 10px;
+}
+
+.pipeline-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 80px;
+}
+
+.pipeline-card {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-control);
+  padding: 12px;
+  cursor: grab;
+  transition: border-color 0.15s ease-out, opacity 0.15s ease-out;
+}
+
+.pipeline-card:hover {
+  border-color: #c8c4b8;
+}
+
+.pipeline-card.is-dragging {
+  opacity: 0.5;
+  cursor: grabbing;
+}
+
+/* CRM Stage Progression Stepper on Lead Details */
+.stage-stepper {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.stage-step-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: var(--radius-control);
+  border: 1px solid var(--border-hairline);
+  background-color: var(--bg-surface);
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.15s ease-out, border-color 0.15s ease-out, color 0.15s ease-out;
+}
+
+.stage-step-btn:hover:not(:disabled) {
+  border-color: #c8c4b8;
+  color: var(--text-primary);
+}
+
+.stage-step-btn.is-current {
+  background-color: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.stage-step-btn.is-passed {
+  background-color: var(--bg-rail);
+  color: var(--text-primary);
+}
+
+/* View switcher */
+.view-switcher {
+  display: inline-flex;
+  padding: 2px;
+  background-color: var(--bg-rail);
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-control);
+}
+
+.view-switch-btn {
+  border: 0;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 500;
+  padding: 4px 12px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.view-switch-btn.active {
+  background-color: var(--bg-surface);
+  color: var(--text-primary);
+  box-shadow: 0 1px 2px rgba(28, 25, 23, 0.06);
+}
+
 /* Tables */
 .table {
   font-size: 13.5px;
@@ -202,11 +393,11 @@ h1, h2, h3, h4, h5, h6 {
   font-weight: 500;
   font-size: 12.5px;
   border-bottom: 1px solid var(--border-hairline);
-  padding: 10px 16px;
+  padding: 10px 14px;
 }
 
 .table > tbody td {
-  padding: 12px 16px;
+  padding: 11px 14px;
   border-bottom: 1px solid var(--border-hairline);
   vertical-align: middle;
 }

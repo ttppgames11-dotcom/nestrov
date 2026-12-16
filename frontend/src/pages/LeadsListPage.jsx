@@ -4,9 +4,10 @@ import axiosClient, { extractApiError } from '../api/axiosClient';
 import AlertMessage from '../components/AlertMessage';
 import ConfirmDialog from '../components/ConfirmDialog';
 import DataTable from '../components/DataTable';
+import LeadBoard from '../components/LeadBoard';
 import LeadFilters from '../components/LeadFilters';
 import Pagination from '../components/Pagination';
-import StatusBadge from '../components/StatusBadge';
+import QuickFollowUpModal from '../components/QuickFollowUpModal';
 import { useAuth } from '../context/AuthContext';
 import { formatDate, formatDateTime } from '../utils/formatters';
 
@@ -16,6 +17,7 @@ export default function LeadsListPage() {
   const location = useLocation();
   const navigate = useNavigate();
 
+  const [viewMode, setViewMode] = useState(() => (searchParams.get('view') === 'board' ? 'board' : 'table'));
   const [searchInput, setSearchInput] = useState(() => searchParams.get('search') || '');
   const [statusInput, setStatusInput] = useState(() => searchParams.get('status_id') || '');
   const [creatorInput, setCreatorInput] = useState(() => searchParams.get('created_by') || '');
@@ -30,6 +32,8 @@ export default function LeadsListPage() {
   const [flash, setFlash] = useState(() => location.state?.flash || null);
 
   const [exporting, setExporting] = useState(false);
+  const [updatingStatusLeadId, setUpdatingStatusLeadId] = useState(null);
+  const [followUpTarget, setFollowUpTarget] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleting, setDeleting] = useState(false);
 
@@ -43,7 +47,8 @@ export default function LeadsListPage() {
     setSearchInput(currentSearch);
     setStatusInput(currentStatusId);
     setCreatorInput(currentCreatedBy);
-  }, [currentSearch, currentStatusId, currentCreatedBy]);
+    setViewMode(searchParams.get('view') === 'board' ? 'board' : 'table');
+  }, [currentSearch, currentStatusId, currentCreatedBy, searchParams]);
 
   useEffect(() => {
     if (location.state?.flash) {
@@ -80,12 +85,13 @@ export default function LeadsListPage() {
     setLoading(true);
     setError('');
     try {
+      const isBoard = viewMode === 'board';
       const params = {
-        page: currentPage,
-        per_page: currentPerPage,
+        page: isBoard ? 1 : currentPage,
+        per_page: isBoard ? 100 : currentPerPage,
       };
       if (currentSearch) params.search = currentSearch;
-      if (currentStatusId) params.status_id = currentStatusId;
+      if (!isBoard && currentStatusId) params.status_id = currentStatusId;
       if (isAdmin && currentCreatedBy) params.created_by = currentCreatedBy;
 
       const res = await axiosClient.get('/leads', { params });
@@ -96,7 +102,7 @@ export default function LeadsListPage() {
     } finally {
       setLoading(false);
     }
-  }, [currentPage, currentPerPage, currentSearch, currentStatusId, currentCreatedBy, isAdmin]);
+  }, [viewMode, currentPage, currentPerPage, currentSearch, currentStatusId, currentCreatedBy, isAdmin]);
 
   useEffect(() => {
     fetchLeads();
@@ -109,12 +115,14 @@ export default function LeadsListPage() {
     const cb = overrides.created_by !== undefined ? overrides.created_by : creatorInput;
     const pg = overrides.page !== undefined ? overrides.page : 1;
     const pp = overrides.per_page !== undefined ? overrides.per_page : currentPerPage;
+    const vw = overrides.view !== undefined ? overrides.view : viewMode;
 
     if (s.trim()) next.set('search', s.trim());
     if (st) next.set('status_id', st);
     if (isAdmin && cb) next.set('created_by', cb);
-    if (pg > 1) next.set('page', String(pg));
-    if (pp !== 10) next.set('per_page', String(pp));
+    if (vw === 'board') next.set('view', 'board');
+    if (vw !== 'board' && pg > 1) next.set('page', String(pg));
+    if (vw !== 'board' && pp !== 10) next.set('per_page', String(pp));
 
     setSearchParams(next);
   };
@@ -127,7 +135,39 @@ export default function LeadsListPage() {
     setSearchInput('');
     setStatusInput('');
     setCreatorInput('');
-    setSearchParams(new URLSearchParams());
+    const next = new URLSearchParams();
+    if (viewMode === 'board') next.set('view', 'board');
+    setSearchParams(next);
+  };
+
+  const handleInlineStatusChange = async (lead, nextStatusId) => {
+    if (!nextStatusId || Number(lead.status_id) === Number(nextStatusId)) return;
+    setUpdatingStatusLeadId(lead.id);
+    setFlash(null);
+
+    try {
+      const res = await axiosClient.patch(`/leads/${lead.id}/status`, {
+        status_id: Number(nextStatusId),
+      });
+      const updated = res.data?.data?.lead;
+      if (updated) {
+        setLeads((prev) => prev.map((item) => (Number(item.id) === Number(lead.id) ? updated : item)));
+      }
+      setFlash({ type: 'success', message: `Moved "${lead.name}" to ${updated?.status_name || 'new status'}.` });
+    } catch (err) {
+      setFlash({ type: 'danger', message: extractApiError(err, 'Failed to update status.').message });
+    } finally {
+      setUpdatingStatusLeadId(null);
+    }
+  };
+
+  const handleQuickFollowUpSaved = (updatedLead) => {
+    if (updatedLead) {
+      setLeads((prev) => prev.map((item) => (Number(item.id) === Number(updatedLead.id) ? updatedLead : item)));
+    }
+    setFollowUpTarget(null);
+    setFlash({ type: 'success', message: 'Follow-up logged.' });
+    fetchLeads();
   };
 
   const handleExportCsv = async () => {
@@ -182,6 +222,8 @@ export default function LeadsListPage() {
     }
   };
 
+  const activeStatuses = statuses.filter((s) => Number(s.is_active) === 1);
+
   const columns = [
     {
       key: 'id',
@@ -208,10 +250,37 @@ export default function LeadsListPage() {
     },
     {
       key: 'status',
-      header: 'Status',
-      render: (row) => (
-        <StatusBadge name={row.status_name} color={row.status_color} isActive={row.status_is_active} />
-      ),
+      header: 'Stage',
+      render: (row) => {
+        const dotColor = ['primary', 'secondary', 'success', 'danger', 'warning', 'info', 'dark'].includes(
+          row.status_color
+        )
+          ? row.status_color
+          : 'secondary';
+        const isUpdating = Number(updatingStatusLeadId) === Number(row.id);
+
+        return (
+          <div className="inline-stage-wrap">
+            <span className={`status-dot status-dot-${dotColor}`} aria-hidden="true" />
+            <select
+              aria-label={`Stage for ${row.name}`}
+              className="inline-stage-select"
+              value={String(row.status_id)}
+              disabled={isUpdating}
+              onChange={(e) => handleInlineStatusChange(row, Number(e.target.value))}
+            >
+              {activeStatuses.map((st) => (
+                <option key={st.id} value={String(st.id)}>
+                  {st.name}
+                </option>
+              ))}
+              {Number(row.status_is_active) === 0 && (
+                <option value={String(row.status_id)}>{row.status_name} (Inactive)</option>
+              )}
+            </select>
+          </div>
+        );
+      },
     },
     {
       key: 'next_interaction_date',
@@ -226,7 +295,7 @@ export default function LeadsListPage() {
       ? [
           {
             key: 'creator_name',
-            header: 'Created by',
+            header: 'Owner',
             render: (row) => <span className="small text-secondary">{row.creator_name || '—'}</span>,
           },
         ]
@@ -243,6 +312,13 @@ export default function LeadsListPage() {
       cellClassName: 'text-end text-nowrap',
       render: (row) => (
         <div className="btn-group btn-group-sm" role="group">
+          <button
+            type="button"
+            className="btn btn-outline-secondary"
+            onClick={() => setFollowUpTarget(row)}
+          >
+            Follow-up
+          </button>
           <Link to={`/leads/${row.id}`} className="btn btn-outline-secondary">
             View
           </Link>
@@ -267,10 +343,27 @@ export default function LeadsListPage() {
         <div>
           <h4 className="mb-1">{isAdmin ? 'All leads' : 'My leads'}</h4>
           <p className="text-muted small mb-0">
-            {isAdmin ? 'Leads across all users' : 'Leads created by your account'}
+            {isAdmin ? 'Manage deals across all users' : 'Track and follow up on your assigned leads'}
           </p>
         </div>
-        <div className="d-flex flex-wrap gap-2">
+        <div className="d-flex flex-wrap align-items-center gap-2">
+          <div className="view-switcher" role="group" aria-label="View mode">
+            <button
+              type="button"
+              className={`view-switch-btn ${viewMode === 'table' ? 'active' : ''}`}
+              onClick={() => updateQueryParams({ view: 'table', page: 1 })}
+            >
+              Table
+            </button>
+            <button
+              type="button"
+              className={`view-switch-btn ${viewMode === 'board' ? 'active' : ''}`}
+              onClick={() => updateQueryParams({ view: 'board', status_id: '' })}
+            >
+              Pipeline
+            </button>
+          </div>
+
           {isAdmin && (
             <>
               <Link to="/leads/import" className="btn btn-outline-secondary">
@@ -306,6 +399,7 @@ export default function LeadsListPage() {
             statuses={statuses}
             creators={creators}
             isAdmin={isAdmin}
+            hideStatusFilter={viewMode === 'board'}
             onSearchChange={setSearchInput}
             onStatusChange={(val) => {
               setStatusInput(val);
@@ -321,40 +415,61 @@ export default function LeadsListPage() {
         </div>
       </div>
 
-      <div className="card">
-        <DataTable
-          columns={columns}
-          data={leads}
+      {viewMode === 'board' ? (
+        <LeadBoard
+          leads={leads}
+          statuses={statuses}
+          isAdmin={isAdmin}
           loading={loading}
           error={error}
+          updatingId={updatingStatusLeadId}
           onRetry={fetchLeads}
-          emptyTitle="No leads found"
-          emptyDescription={
-            currentSearch || currentStatusId || currentCreatedBy
-              ? 'Clear active filters to view all available leads.'
-              : 'Create a lead to get started.'
-          }
-          emptyAction={
-            currentSearch || currentStatusId || currentCreatedBy ? (
-              <button type="button" className="btn btn-sm btn-outline-secondary" onClick={handleResetFilters}>
-                Clear filters
-              </button>
-            ) : (
-              <Link to="/leads/new" className="btn btn-sm btn-primary">
-                Add lead
-              </Link>
-            )
-          }
+          onStatusChange={handleInlineStatusChange}
+          onQuickFollowUp={setFollowUpTarget}
         />
-
-        {!loading && !error && pagination && (
-          <Pagination
-            pagination={pagination}
-            onPageChange={(nextPage) => updateQueryParams({ page: nextPage })}
-            onPerPageChange={(nextPerPage) => updateQueryParams({ per_page: nextPerPage, page: 1 })}
+      ) : (
+        <div className="card">
+          <DataTable
+            columns={columns}
+            data={leads}
+            loading={loading}
+            error={error}
+            onRetry={fetchLeads}
+            emptyTitle="No leads found"
+            emptyDescription={
+              currentSearch || currentStatusId || currentCreatedBy
+                ? 'Clear active filters to view all available leads.'
+                : 'Create a lead to get started.'
+            }
+            emptyAction={
+              currentSearch || currentStatusId || currentCreatedBy ? (
+                <button type="button" className="btn btn-sm btn-outline-secondary" onClick={handleResetFilters}>
+                  Clear filters
+                </button>
+              ) : (
+                <Link to="/leads/new" className="btn btn-sm btn-primary">
+                  Add lead
+                </Link>
+              )
+            }
           />
-        )}
-      </div>
+
+          {!loading && !error && pagination && (
+            <Pagination
+              pagination={pagination}
+              onPageChange={(nextPage) => updateQueryParams({ page: nextPage })}
+              onPerPageChange={(nextPerPage) => updateQueryParams({ per_page: nextPerPage, page: 1 })}
+            />
+          )}
+        </div>
+      )}
+
+      <QuickFollowUpModal
+        lead={followUpTarget}
+        statuses={statuses}
+        onClose={() => setFollowUpTarget(null)}
+        onSaved={handleQuickFollowUpSaved}
+      />
 
       <ConfirmDialog
         open={Boolean(deleteTarget)}

@@ -5,6 +5,7 @@ export default function LeadFilters({
   statuses = [],
   creators = [],
   isAdmin = false,
+  hideStatusFilter = false,
   onSearchChange,
   onStatusChange,
   onCreatedByChange,
@@ -34,24 +35,26 @@ export default function LeadFilters({
         />
       </div>
 
-      <div className="col-12 col-sm-6 col-md-3">
-        <label htmlFor="leadStatusFilter" className="form-label">
-          Status
-        </label>
-        <select
-          id="leadStatusFilter"
-          className="form-select"
-          value={statusId}
-          onChange={(e) => onStatusChange(e.target.value)}
-        >
-          <option value="">All statuses</option>
-          {statuses.map((st) => (
-            <option key={st.id} value={String(st.id)}>
-              {st.name}{Number(st.is_active) === 0 ? ' (Inactive)' : ''}
-            </option>
-          ))}
-        </select>
-      </div>
+      {!hideStatusFilter && (
+        <div className="col-12 col-sm-6 col-md-3">
+          <label htmlFor="leadStatusFilter" className="form-label">
+            Status
+          </label>
+          <select
+            id="leadStatusFilter"
+            className="form-select"
+            value={statusId}
+            onChange={(e) => onStatusChange(e.target.value)}
+          >
+            <option value="">All statuses</option>
+            {statuses.map((st) => (
+              <option key={st.id} value={String(st.id)}>
+                {st.name}{Number(st.is_active) === 0 ? ' (Inactive)' : ''}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
 
       {isAdmin && creators.length > 0 && onCreatedByChange && (
         <div className="col-12 col-sm-6 col-md-3">

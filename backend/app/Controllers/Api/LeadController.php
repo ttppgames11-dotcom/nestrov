@@ -99,6 +99,42 @@ class LeadController extends BaseApiController
         return $this->success(['lead' => $updated], 'Lead updated successfully.');
     }
 
+    public function updateStatus(int $id): ResponseInterface
+    {
+        $leadModel = new LeadModel();
+        $existing  = $leadModel->find($id);
+
+        if (! $existing) {
+            return $this->notFound('Lead not found.');
+        }
+
+        if (! $this->canAccessLead($existing)) {
+            return $this->forbidden('You do not have permission to edit this lead.');
+        }
+
+        $input    = $this->getJsonInput();
+        $statusId = (int) ($input['status_id'] ?? 0);
+
+        if ($statusId <= 0) {
+            return $this->validationError(['status_id' => 'Lead status is required.']);
+        }
+
+        $statusModel = new LeadStatusModel();
+        $status      = $statusModel->find($statusId);
+
+        if (! $status) {
+            return $this->validationError(['status_id' => 'Selected lead status does not exist.']);
+        }
+
+        if ((int) $status['is_active'] !== 1 && $statusId !== (int) $existing['status_id']) {
+            return $this->validationError(['status_id' => 'Selected lead status is inactive.']);
+        }
+
+        $leadModel->update($id, ['status_id' => $statusId]);
+
+        return $this->success(['lead' => $leadModel->findWithDetails($id)], 'Lead status updated.');
+    }
+
     public function delete(int $id): ResponseInterface
     {
         $leadModel = new LeadModel();

@@ -107,6 +107,7 @@ Password for all seeded accounts: `Password@123`
 | POST | `/api/leads` | Authenticated | Create lead |
 | GET | `/api/leads/{id}` | Scoped / Owner | Lead details and follow-up history |
 | PUT | `/api/leads/{id}` | Scoped / Owner | Update lead |
+| PATCH | `/api/leads/{id}/status` | Scoped / Owner | Change lead status stage |
 | DELETE | `/api/leads/{id}` | Scoped / Owner | Delete lead |
 | POST | `/api/leads/{id}/updates` | Scoped / Owner | Add immutable follow-up entry |
 | POST | `/api/leads/import` | Admin | Import leads from CSV with row-level error report |

@@ -62,11 +62,14 @@ export default function DashboardPage() {
           </p>
         </div>
         <div className="d-flex gap-2">
+          <Link to="/leads?view=board" className="btn btn-outline-secondary">
+            Pipeline
+          </Link>
           <Link to="/leads" className="btn btn-outline-secondary">
-            View leads
+            All leads
           </Link>
           <Link to="/leads/new" className="btn btn-primary">
-            Add lead
+            New lead
           </Link>
         </div>
       </div>

@@ -45,6 +45,7 @@ $routes->group('api', ['namespace' => 'App\Controllers\Api'], static function (R
         $routes->post('leads', 'LeadController::create');
         $routes->get('leads/(:num)', 'LeadController::show/$1');
         $routes->put('leads/(:num)', 'LeadController::update/$1');
+        $routes->patch('leads/(:num)/status', 'LeadController::updateStatus/$1');
         $routes->delete('leads/(:num)', 'LeadController::delete/$1');
         $routes->post('leads/(:num)/updates', 'LeadController::addUpdate/$1');
 
