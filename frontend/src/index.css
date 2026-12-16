@@ -1,0 +1,106 @@
+:root {
+  --sidebar-width: 256px;
+}
+
+body {
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  background-color: #f4f6f9;
+  color: #1e293b;
+}
+
+.app-shell {
+  min-height: 100vh;
+}
+
+.app-sidebar {
+  width: var(--sidebar-width);
+  background: #0f172a;
+  color: #e2e8f0;
+  flex-shrink: 0;
+}
+
+.app-sidebar .nav-link {
+  color: #94a3b8;
+  border-radius: 0.5rem;
+  padding: 0.625rem 0.875rem;
+  font-weight: 500;
+  transition: all 0.15s ease;
+}
+
+.app-sidebar .nav-link:hover {
+  color: #ffffff;
+  background-color: rgba(255, 255, 255, 0.08);
+}
+
+.app-sidebar .nav-link.active {
+  color: #ffffff;
+  background-color: #2563eb;
+}
+
+.app-sidebar .sidebar-section-title {
+  font-size: 0.7rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #64748b;
+  padding: 0 0.875rem;
+  margin-top: 1.25rem;
+  margin-bottom: 0.5rem;
+}
+
+.kpi-card {
+  border: 0;
+  border-radius: 0.75rem;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.kpi-card-clickable:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 0.5rem 1rem rgba(15, 23, 42, 0.08) !important;
+}
+
+.timeline-list {
+  position: relative;
+  padding-left: 1.5rem;
+}
+
+.timeline-list::before {
+  content: "";
+  position: absolute;
+  left: 0.45rem;
+  top: 0.25rem;
+  bottom: 0.25rem;
+  width: 2px;
+  background: #e2e8f0;
+}
+
+.timeline-item {
+  position: relative;
+}
+
+.timeline-dot {
+  position: absolute;
+  left: -1.42rem;
+  top: 0.35rem;
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: 50%;
+  background: #2563eb;
+  border: 2px solid #ffffff;
+  box-shadow: 0 0 0 2px #bfdbfe;
+}
+
+.table > :not(caption) > * > * {
+  vertical-align: middle;
+}
+
+.dropzone-box {
+  border: 2px dashed #cbd5e1;
+  border-radius: 0.75rem;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.dropzone-box:hover,
+.dropzone-box.drag-active {
+  border-color: #2563eb;
+  background-color: #eff6ff;
+}
