@@ -308,7 +308,7 @@ class LeadModel extends Model
         $leadsByDayBuilder = $this->db->table('leads l')
             ->select('DATE(l.created_at) AS d, COUNT(*) AS cnt')
             ->where('l.created_at >=', $startDate . ' 00:00:00')
-            ->groupBy(new RawSql('DATE(l.created_at)'));
+            ->groupBy('d');
         if (! $isAdmin) {
             $leadsByDayBuilder->where('l.created_by', $userId);
         }
@@ -321,7 +321,7 @@ class LeadModel extends Model
             ->select('DATE(lu.created_at) AS d, COUNT(*) AS cnt')
             ->join('leads l', 'l.id = lu.lead_id', 'inner')
             ->where('lu.created_at >=', $startDate . ' 00:00:00')
-            ->groupBy(new RawSql('DATE(lu.created_at)'));
+            ->groupBy('d');
         if (! $isAdmin) {
             $actsByDayBuilder->where('l.created_by', $userId);
         }
