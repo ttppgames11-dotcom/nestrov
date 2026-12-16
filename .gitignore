@@ -7,6 +7,9 @@ backend/vendor/
 backend/.env
 frontend/.env
 
+# Local dev database runtime data
+database/.mariadb-data/
+
 # Build outputs
 frontend/dist/
 backend/writable/logs/*
