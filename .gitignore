@@ -1,0 +1,25 @@
+# Dependencies
+node_modules/
+backend/vendor/
+
+# Environment files
+.env
+backend/.env
+frontend/.env
+
+# Build outputs
+frontend/dist/
+backend/writable/logs/*
+!backend/writable/logs/index.html
+backend/writable/cache/*
+!backend/writable/cache/index.html
+backend/writable/session/*
+!backend/writable/session/index.html
+backend/writable/uploads/*
+!backend/writable/uploads/index.html
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
