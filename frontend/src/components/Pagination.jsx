@@ -28,14 +28,14 @@ export default function Pagination({ pagination, onPageChange, onPerPageChange }
   };
 
   return (
-    <div className="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3 pt-3 border-top">
-      <div className="d-flex align-items-center gap-3 text-muted small">
+    <div className="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3 px-3 py-3 border-top">
+      <div className="d-flex align-items-center gap-3 text-muted small tabular-nums">
         <span>
-          Showing <strong>{startItem}</strong>–<strong>{endItem}</strong> of <strong>{totalRecords}</strong> records
+          Showing {startItem}–{endItem} of {totalRecords}
         </span>
         {onPerPageChange && (
           <div className="d-flex align-items-center gap-2">
-            <label htmlFor="perPageSelect" className="mb-0">Rows:</label>
+            <label htmlFor="perPageSelect" className="mb-0">Per page</label>
             <select
               id="perPageSelect"
               className="form-select form-select-sm w-auto"
@@ -52,7 +52,7 @@ export default function Pagination({ pagination, onPageChange, onPerPageChange }
 
       {totalPages > 1 && (
         <nav aria-label="Pagination">
-          <ul className="pagination pagination-sm mb-0">
+          <ul className="pagination pagination-sm mb-0 tabular-nums">
             <li className={`page-item ${currentPage <= 1 ? 'disabled' : ''}`}>
               <button
                 type="button"

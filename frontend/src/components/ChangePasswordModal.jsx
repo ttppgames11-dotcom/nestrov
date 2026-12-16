@@ -40,7 +40,7 @@ export default function ChangePasswordModal({ open, onClose }) {
 
     try {
       const res = await axiosClient.put('/auth/password', form);
-      setAlert({ type: 'success', message: res.data?.message || 'Password updated successfully.' });
+      setAlert({ type: 'success', message: res.data?.message || 'Password updated.' });
       setForm({ current_password: '', new_password: '', confirm_password: '' });
     } catch (err) {
       const parsed = extractApiError(err, 'Unable to update password.');
@@ -56,12 +56,9 @@ export default function ChangePasswordModal({ open, onClose }) {
       <div className="modal-backdrop fade show" />
       <div className="modal fade show d-block" tabIndex="-1" role="dialog" aria-modal="true">
         <div className="modal-dialog modal-dialog-centered">
-          <div className="modal-content border-0 shadow-lg">
+          <div className="modal-content">
             <div className="modal-header">
-              <h5 className="modal-title fw-semibold">
-                <i className="bi bi-key me-2 text-primary" />
-                Change Password
-              </h5>
+              <h5 className="modal-title fs-6 fw-semibold">Change password</h5>
               <button type="button" className="btn-close" onClick={handleClose} disabled={submitting} />
             </div>
             <form onSubmit={handleSubmit} noValidate>
@@ -73,7 +70,7 @@ export default function ChangePasswordModal({ open, onClose }) {
                 />
 
                 <div className="mb-3">
-                  <label htmlFor="curPwd" className="form-label fw-semibold">Current Password</label>
+                  <label htmlFor="curPwd" className="form-label">Current password</label>
                   <input
                     id="curPwd"
                     type="password"
@@ -85,7 +82,7 @@ export default function ChangePasswordModal({ open, onClose }) {
                 </div>
 
                 <div className="mb-3">
-                  <label htmlFor="newPwd" className="form-label fw-semibold">New Password</label>
+                  <label htmlFor="newPwd" className="form-label">New password</label>
                   <input
                     id="newPwd"
                     type="password"
@@ -97,7 +94,7 @@ export default function ChangePasswordModal({ open, onClose }) {
                 </div>
 
                 <div className="mb-0">
-                  <label htmlFor="confPwd" className="form-label fw-semibold">Confirm New Password</label>
+                  <label htmlFor="confPwd" className="form-label">Confirm new password</label>
                   <input
                     id="confPwd"
                     type="password"
@@ -108,13 +105,13 @@ export default function ChangePasswordModal({ open, onClose }) {
                   {errors.confirm_password && <div className="invalid-feedback">{errors.confirm_password}</div>}
                 </div>
               </div>
-              <div className="modal-footer bg-light">
+              <div className="modal-footer">
                 <button type="button" className="btn btn-outline-secondary" onClick={handleClose} disabled={submitting}>
                   Close
                 </button>
                 <button type="submit" className="btn btn-primary" disabled={submitting}>
                   {submitting && <span className="spinner-border spinner-border-sm me-2" />}
-                  Update Password
+                  Update password
                 </button>
               </div>
             </form>

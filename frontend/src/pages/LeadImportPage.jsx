@@ -20,7 +20,7 @@ export default function LeadImportPage() {
       return;
     }
     if (!file.name.toLowerCase().endsWith('.csv')) {
-      setError('Please select a valid .csv file.');
+      setError('Select a valid .csv file.');
       setSelectedFile(null);
       return;
     }
@@ -47,7 +47,7 @@ export default function LeadImportPage() {
       link.remove();
       window.URL.revokeObjectURL(blobUrl);
     } catch (err) {
-      setError(extractApiError(err, 'Unable to download sample CSV template.').message);
+      setError(extractApiError(err, 'Unable to download sample CSV.').message);
     } finally {
       setDownloadingTemplate(false);
     }
@@ -56,7 +56,7 @@ export default function LeadImportPage() {
   const handleUpload = async (e) => {
     e.preventDefault();
     if (!selectedFile) {
-      setError('Please choose a CSV file to import.');
+      setError('Choose a CSV file to import.');
       return;
     }
 
@@ -86,24 +86,22 @@ export default function LeadImportPage() {
     <div>
       <div className="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-2 mb-4">
         <div>
-          <h3 className="fw-bold mb-1">Import Leads (CSV)</h3>
+          <h4 className="mb-1">Import leads</h4>
           <p className="text-muted small mb-0">
-            Bulk-upload leads with column validation, duplicate phone detection, and row-level error reporting.
+            Upload a CSV file with lead records.
           </p>
         </div>
         <div className="d-flex gap-2">
           <button
             type="button"
-            className="btn btn-outline-primary"
+            className="btn btn-outline-secondary"
             disabled={downloadingTemplate}
             onClick={handleDownloadTemplate}
           >
-            <i className="bi bi-file-earmark-arrow-down me-1" />
-            Sample CSV Template
+            Download template
           </button>
           <Link to="/leads" className="btn btn-outline-secondary">
-            <i className="bi bi-arrow-left me-1" />
-            Back to Leads
+            Back to leads
           </Link>
         </div>
       </div>
@@ -112,11 +110,8 @@ export default function LeadImportPage() {
 
       <div className="row g-4">
         <div className="col-12 col-lg-5">
-          <div className="card border-0 shadow-sm">
-            <div className="card-header bg-white py-3 fw-bold">
-              <i className="bi bi-cloud-upload me-2 text-primary" />
-              Upload CSV File
-            </div>
+          <div className="card">
+            <div className="card-header">Upload CSV</div>
             <div className="card-body">
               <form onSubmit={handleUpload}>
                 <div
@@ -138,18 +133,17 @@ export default function LeadImportPage() {
                     className="d-none"
                     onChange={(e) => handleFileSelect(e.target.files?.[0])}
                   />
-                  <i className="bi bi-filetype-csv fs-1 text-primary d-block mb-2" />
                   {selectedFile ? (
                     <div>
-                      <div className="fw-semibold text-dark">{selectedFile.name}</div>
-                      <small className="text-muted">
-                        {(selectedFile.size / 1024).toFixed(1)} KB • Click to replace
+                      <div className="fw-medium text-dark">{selectedFile.name}</div>
+                      <small className="text-muted tabular-nums">
+                        {(selectedFile.size / 1024).toFixed(1)} KB · Click to replace
                       </small>
                     </div>
                   ) : (
                     <div>
-                      <div className="fw-semibold text-dark">Drop your CSV file here or click to browse</div>
-                      <small className="text-muted">Maximum file size: 5 MB (.csv only)</small>
+                      <div className="fw-medium text-dark">Drop a .csv file here or click to browse</div>
+                      <small className="text-muted">Max 5 MB</small>
                     </div>
                   )}
                 </div>
@@ -160,18 +154,17 @@ export default function LeadImportPage() {
                   disabled={!selectedFile || uploading}
                 >
                   {uploading && <span className="spinner-border spinner-border-sm me-2" />}
-                  <i className="bi bi-upload me-1" />
-                  Process &amp; Import CSV
+                  Import CSV
                 </button>
               </form>
 
               <hr className="my-4" />
-              <h6 className="fw-semibold small text-uppercase text-muted mb-2">Required CSV Columns</h6>
+              <div className="fw-medium small mb-2">Required columns</div>
               <ul className="small text-secondary mb-0 ps-3">
-                <li><code>name</code> — Lead full name (2–150 characters)</li>
-                <li><code>country_code</code> — Consistent prefix like <code>+91</code> or <code>+1</code></li>
-                <li><code>phone</code> — Text phone number (6–15 digits)</li>
-                <li><code>status</code> — Must match an active status name (e.g., <code>New</code>, <code>Contacted</code>)</li>
+                <li><code>name</code> — Lead full name</li>
+                <li><code>country_code</code> — Country prefix (e.g. +91)</li>
+                <li><code>phone</code> — Phone number digits (6–15 digits)</li>
+                <li><code>status</code> — Active status name (e.g. New)</li>
               </ul>
             </div>
           </div>
@@ -179,54 +172,49 @@ export default function LeadImportPage() {
 
         <div className="col-12 col-lg-7">
           {!result ? (
-            <div className="card border-0 shadow-sm h-100">
+            <div className="card h-100">
               <div className="card-body d-flex flex-column justify-content-center align-items-center text-center py-5 text-muted">
-                <i className="bi bi-clipboard-data fs-1 mb-2" />
-                <h6 className="fw-semibold text-dark">Import Summary &amp; Error Report</h6>
-                <p className="small mb-0" style={{ maxWidth: '380px' }}>
-                  Upload a CSV file to see the count of imported rows, failed rows, and exact row-level error details.
+                <p className="fw-medium text-dark mb-1">Import summary</p>
+                <p className="small mb-0" style={{ maxWidth: '340px' }}>
+                  Successful and failed row counts along with row-level validation errors will appear here after upload.
                 </p>
               </div>
             </div>
           ) : (
-            <div className="card border-0 shadow-sm">
-              <div className="card-header bg-white py-3 fw-bold">
-                <i className="bi bi-check2-square me-2 text-primary" />
-                Import Results
-              </div>
+            <div className="card">
+              <div className="card-header">Import summary</div>
               <div className="card-body">
                 <div className="row g-3 mb-4">
                   <div className="col-4">
-                    <div className="border rounded-3 p-3 text-center bg-light">
-                      <div className="small text-muted">Total Rows</div>
-                      <div className="fs-3 fw-bold">{result.summary?.total_rows ?? 0}</div>
+                    <div className="border rounded-2 p-3 bg-light">
+                      <div className="small text-muted">Total rows</div>
+                      <div className="fs-4 fw-semibold tabular-nums">{result.summary?.total_rows ?? 0}</div>
                     </div>
                   </div>
                   <div className="col-4">
-                    <div className="border rounded-3 p-3 text-center bg-success bg-opacity-10 border-success border-opacity-25">
-                      <div className="small text-success fw-semibold">Successful</div>
-                      <div className="fs-3 fw-bold text-success">{result.summary?.success_count ?? 0}</div>
+                    <div className="border rounded-2 p-3">
+                      <div className="small text-success">Imported</div>
+                      <div className="fs-4 fw-semibold text-success tabular-nums">{result.summary?.success_count ?? 0}</div>
                     </div>
                   </div>
                   <div className="col-4">
-                    <div className="border rounded-3 p-3 text-center bg-danger bg-opacity-10 border-danger border-opacity-25">
-                      <div className="small text-danger fw-semibold">Failed</div>
-                      <div className="fs-3 fw-bold text-danger">{result.summary?.failed_count ?? 0}</div>
+                    <div className="border rounded-2 p-3">
+                      <div className="small text-danger">Failed</div>
+                      <div className="fs-4 fw-semibold text-danger tabular-nums">{result.summary?.failed_count ?? 0}</div>
                     </div>
                   </div>
                 </div>
 
                 {result.errors && result.errors.length > 0 ? (
                   <div>
-                    <h6 className="fw-semibold text-danger mb-2">
-                      <i className="bi bi-exclamation-triangle me-1" />
-                      Row-Level Errors ({result.errors.length})
-                    </h6>
+                    <div className="fw-medium text-danger small mb-2">
+                      Failed rows ({result.errors.length})
+                    </div>
                     <div className="table-responsive">
                       <table className="table table-sm table-bordered align-middle mb-0">
-                        <thead className="table-light">
+                        <thead>
                           <tr>
-                            <th>Row #</th>
+                            <th>Row</th>
                             <th>Name</th>
                             <th>Phone</th>
                             <th>Status</th>
@@ -236,9 +224,9 @@ export default function LeadImportPage() {
                         <tbody>
                           {result.errors.map((errRow, idx) => (
                             <tr key={`${errRow.row}-${idx}`}>
-                              <td className="fw-semibold">{errRow.row}</td>
+                              <td className="fw-medium tabular-nums">{errRow.row}</td>
                               <td className="small">{errRow.data?.name || '—'}</td>
-                              <td className="small font-monospace">
+                              <td className="small tabular-nums">
                                 {errRow.data?.country_code} {errRow.data?.phone}
                               </td>
                               <td className="small">{errRow.data?.status || '—'}</td>
@@ -258,7 +246,7 @@ export default function LeadImportPage() {
                 ) : (
                   <AlertMessage
                     type="success"
-                    message="All rows in your CSV were validated and imported cleanly without errors!"
+                    message="All rows passed validation and were imported."
                   />
                 )}
               </div>

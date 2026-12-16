@@ -19,14 +19,12 @@ export default function LeadDetailsPage() {
   const [loadError, setLoadError] = useState('');
   const [flash, setFlash] = useState(() => location.state?.flash || null);
 
-  // Follow-up update form state
   const [statusId, setStatusId] = useState('');
   const [message, setMessage] = useState('');
   const [nextDate, setNextDate] = useState('');
   const [formErrors, setFormErrors] = useState({});
   const [submittingUpdate, setSubmittingUpdate] = useState(false);
 
-  // Delete confirmation state
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
 
@@ -54,7 +52,7 @@ export default function LeadDetailsPage() {
           ...statusList,
           {
             id: leadData.status_id,
-            name: leadData.status_name || 'Current Status',
+            name: leadData.status_name || 'Current status',
             is_active: 0,
           },
         ];
@@ -80,8 +78,8 @@ export default function LeadDetailsPage() {
   const handleAddUpdate = async (e) => {
     e.preventDefault();
     const localErrors = {};
-    if (!statusId) localErrors.status_id = 'Please select a status.';
-    if (!message.trim()) localErrors.message = 'Please enter a call, discussion, or follow-up note.';
+    if (!statusId) localErrors.status_id = 'Select a status.';
+    if (!message.trim()) localErrors.message = 'Enter a follow-up note.';
 
     if (Object.keys(localErrors).length > 0) {
       setFormErrors(localErrors);
@@ -106,7 +104,7 @@ export default function LeadDetailsPage() {
 
       setMessage('');
       setNextDate('');
-      setFlash({ type: 'success', message: 'Follow-up update recorded successfully.' });
+      setFlash({ type: 'success', message: 'Follow-up update saved.' });
     } catch (err) {
       const parsed = extractApiError(err, 'Failed to save follow-up update.');
       setFormErrors(parsed.errors);
@@ -122,7 +120,7 @@ export default function LeadDetailsPage() {
       await axiosClient.delete(`/leads/${id}`);
       navigate('/leads', {
         replace: true,
-        state: { flash: { type: 'success', message: `Lead "${lead?.name}" deleted successfully.` } },
+        state: { flash: { type: 'success', message: `Deleted lead "${lead?.name}".` } },
       });
     } catch (err) {
       setFlash({ type: 'danger', message: extractApiError(err, 'Failed to delete lead.').message });
@@ -135,24 +133,22 @@ export default function LeadDetailsPage() {
   if (loading) {
     return (
       <div className="text-center py-5">
-        <div className="spinner-border text-primary" role="status" />
-        <p className="text-muted small mt-2">Loading lead details...</p>
+        <div className="spinner-border spinner-border-sm text-secondary" role="status" />
+        <p className="text-muted small mt-2 mb-0">Loading lead details</p>
       </div>
     );
   }
 
   if (loadError || !lead) {
     return (
-      <div className="card border-0 shadow-sm">
+      <div className="card">
         <div className="card-body text-center py-5">
-          <i className="bi bi-shield-exclamation text-danger fs-1 d-block mb-2" />
-          <h5 className="fw-semibold">{loadError || 'Lead not found.'}</h5>
+          <h5 className="mb-2">{loadError || 'Lead not found'}</h5>
           <p className="text-muted small mb-3">
-            You may not have access to this lead or it no longer exists.
+            You may not have permission to view this lead, or it has been deleted.
           </p>
           <Link to="/leads" className="btn btn-primary btn-sm">
-            <i className="bi bi-arrow-left me-1" />
-            Back to Leads
+            Back to leads
           </Link>
         </div>
       </div>
@@ -168,11 +164,11 @@ export default function LeadDetailsPage() {
               <li className="breadcrumb-item">
                 <Link to="/leads">Leads</Link>
               </li>
-              <li className="breadcrumb-item active">Lead #{lead.id}</li>
+              <li className="breadcrumb-item active tabular-nums">#{lead.id}</li>
             </ol>
           </nav>
           <div className="d-flex align-items-center gap-3 flex-wrap">
-            <h3 className="fw-bold mb-0">{lead.name}</h3>
+            <h4 className="mb-0">{lead.name}</h4>
             <StatusBadge
               name={lead.status_name}
               color={lead.status_color}
@@ -183,19 +179,16 @@ export default function LeadDetailsPage() {
 
         <div className="d-flex flex-wrap gap-2">
           <Link to="/leads" className="btn btn-outline-secondary">
-            <i className="bi bi-arrow-left me-1" />
             Back
           </Link>
-          <Link to={`/leads/${lead.id}/edit`} className="btn btn-outline-primary">
-            <i className="bi bi-pencil me-1" />
-            Edit Lead
+          <Link to={`/leads/${lead.id}/edit`} className="btn btn-outline-secondary">
+            Edit
           </Link>
           <button
             type="button"
             className="btn btn-outline-danger"
             onClick={() => setDeleteDialogOpen(true)}
           >
-            <i className="bi bi-trash me-1" />
             Delete
           </button>
         </div>
@@ -206,33 +199,24 @@ export default function LeadDetailsPage() {
       )}
 
       <div className="row g-4">
-        {/* Left column: Lead Profile + Add Update Form */}
         <div className="col-12 col-lg-5">
-          <div className="card border-0 shadow-sm mb-4">
-            <div className="card-header bg-white py-3 fw-bold">
-              <i className="bi bi-person-vcard me-2 text-primary" />
-              Lead Information
-            </div>
+          <div className="card mb-4">
+            <div className="card-header">Lead information</div>
             <div className="card-body">
               <dl className="row mb-0 gy-2">
-                <dt className="col-5 text-muted small">Lead ID</dt>
-                <dd className="col-7 fw-medium">#{lead.id}</dd>
+                <dt className="col-5 text-muted fw-normal small">Lead ID</dt>
+                <dd className="col-7 tabular-nums">#{lead.id}</dd>
 
-                <dt className="col-5 text-muted small">Name</dt>
-                <dd className="col-7 fw-semibold">{lead.name}</dd>
+                <dt className="col-5 text-muted fw-normal small">Name</dt>
+                <dd className="col-7 fw-medium">{lead.name}</dd>
 
-                <dt className="col-5 text-muted small">Country Code</dt>
-                <dd className="col-7 font-monospace">{lead.country_code}</dd>
+                <dt className="col-5 text-muted fw-normal small">Country code</dt>
+                <dd className="col-7 tabular-nums">{lead.country_code}</dd>
 
-                <dt className="col-5 text-muted small">Phone Number</dt>
-                <dd className="col-7 font-monospace">{lead.phone}</dd>
+                <dt className="col-5 text-muted fw-normal small">Phone</dt>
+                <dd className="col-7 tabular-nums">{lead.phone}</dd>
 
-                <dt className="col-5 text-muted small">Full Phone</dt>
-                <dd className="col-7 font-monospace fw-semibold">
-                  {lead.country_code} {lead.phone}
-                </dd>
-
-                <dt className="col-5 text-muted small">Current Status</dt>
+                <dt className="col-5 text-muted fw-normal small">Status</dt>
                 <dd className="col-7">
                   <StatusBadge
                     name={lead.status_name}
@@ -241,31 +225,27 @@ export default function LeadDetailsPage() {
                   />
                 </dd>
 
-                <dt className="col-5 text-muted small">Created By</dt>
+                <dt className="col-5 text-muted fw-normal small">Created by</dt>
                 <dd className="col-7">
                   <div>{lead.creator_name || '—'}</div>
                   {lead.creator_email && <small className="text-muted">{lead.creator_email}</small>}
                 </dd>
 
-                <dt className="col-5 text-muted small">Created At</dt>
-                <dd className="col-7 small text-muted">{formatDateTime(lead.created_at)}</dd>
+                <dt className="col-5 text-muted fw-normal small">Created</dt>
+                <dd className="col-7 small text-muted tabular-nums">{formatDateTime(lead.created_at)}</dd>
 
-                <dt className="col-5 text-muted small">Updated At</dt>
-                <dd className="col-7 small text-muted mb-0">{formatDateTime(lead.updated_at)}</dd>
+                <dt className="col-5 text-muted fw-normal small">Updated</dt>
+                <dd className="col-7 small text-muted tabular-nums mb-0">{formatDateTime(lead.updated_at)}</dd>
               </dl>
             </div>
           </div>
 
-          {/* Add Follow-up Update Form */}
-          <div className="card border-0 shadow-sm">
-            <div className="card-header bg-white py-3 fw-bold">
-              <i className="bi bi-chat-left-text me-2 text-primary" />
-              Add Follow-up Update
-            </div>
+          <div className="card">
+            <div className="card-header">Add follow-up update</div>
             <div className="card-body">
               <form onSubmit={handleAddUpdate} noValidate>
                 <div className="mb-3">
-                  <label htmlFor="updateStatus" className="form-label fw-semibold">
+                  <label htmlFor="updateStatus" className="form-label">
                     Status <span className="text-danger">*</span>
                   </label>
                   <select
@@ -278,10 +258,10 @@ export default function LeadDetailsPage() {
                     }}
                     required
                   >
-                    <option value="">-- Select Status --</option>
+                    <option value="">Select status</option>
                     {statuses.map((st) => (
                       <option key={st.id} value={String(st.id)}>
-                        {st.name}{Number(st.is_active) === 0 ? ' (Inactive — Current)' : ''}
+                        {st.name}{Number(st.is_active) === 0 ? ' (Inactive)' : ''}
                       </option>
                     ))}
                   </select>
@@ -289,14 +269,14 @@ export default function LeadDetailsPage() {
                 </div>
 
                 <div className="mb-3">
-                  <label htmlFor="updateMessage" className="form-label fw-semibold">
-                    Message / Follow-up Note <span className="text-danger">*</span>
+                  <label htmlFor="updateMessage" className="form-label">
+                    Message <span className="text-danger">*</span>
                   </label>
                   <textarea
                     id="updateMessage"
                     rows={3}
                     className={`form-control ${formErrors.message ? 'is-invalid' : ''}`}
-                    placeholder="Summarize the call, discussion, or next steps..."
+                    placeholder="Notes from call or discussion"
                     value={message}
                     onChange={(e) => {
                       setMessage(e.target.value);
@@ -309,8 +289,8 @@ export default function LeadDetailsPage() {
                 </div>
 
                 <div className="mb-3">
-                  <label htmlFor="nextInteractionDate" className="form-label fw-semibold">
-                    Next Interaction Date <span className="text-muted fw-normal small">(Optional)</span>
+                  <label htmlFor="nextInteractionDate" className="form-label">
+                    Next interaction date <span className="text-muted fw-normal">(Optional)</span>
                   </label>
                   <input
                     id="nextInteractionDate"
@@ -333,74 +313,60 @@ export default function LeadDetailsPage() {
                   {submittingUpdate && (
                     <span className="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true" />
                   )}
-                  <i className="bi bi-plus-circle me-1" />
-                  Save Update
+                  Save update
                 </button>
               </form>
             </div>
           </div>
         </div>
 
-        {/* Right column: Immutable Follow-up History */}
         <div className="col-12 col-lg-7">
-          <div className="card border-0 shadow-sm">
-            <div className="card-header bg-white py-3 d-flex justify-content-between align-items-center">
-              <span className="fw-bold">
-                <i className="bi bi-clock-history me-2 text-primary" />
-                Follow-up History
-              </span>
-              <span className="badge text-bg-light text-secondary">
-                {updates.length} {updates.length === 1 ? 'entry' : 'entries'} • Read-only audit trail
+          <div className="card">
+            <div className="card-header d-flex justify-content-between align-items-center">
+              <span>Follow-up history</span>
+              <span className="small text-muted tabular-nums">
+                {updates.length} {updates.length === 1 ? 'entry' : 'entries'}
               </span>
             </div>
             <div className="card-body">
               {updates.length === 0 ? (
-                <div className="text-center py-5 text-muted">
-                  <i className="bi bi-chat-dots fs-1 d-block mb-2" />
-                  <p className="mb-0 small">
-                    No updates recorded yet. Use the form on the left to log your first follow-up!
-                  </p>
+                <div className="text-center py-5 text-muted small">
+                  No updates logged yet.
                 </div>
               ) : (
                 <div className="timeline-list">
                   {updates.map((upd) => {
                     const nextBadge = getFollowUpBadge(upd.next_interaction_date);
                     return (
-                      <div key={upd.id} className="timeline-item pb-4">
+                      <div key={upd.id} className="timeline-item">
                         <span className="timeline-dot" />
-                        <div className="card border bg-light bg-opacity-50">
-                          <div className="card-body p-3">
-                            <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
-                              <div className="d-flex align-items-center gap-2 flex-wrap">
-                                <StatusBadge name={upd.status_name} color={upd.status_color} />
-                                <span className="small fw-semibold text-dark">
-                                  by {upd.updated_by_name || 'User'}
-                                </span>
-                              </div>
-                              <small className="text-muted">
-                                <i className="bi bi-clock me-1" />
-                                {formatDateTime(upd.created_at)}
-                              </small>
+                        <div className="border rounded-2 p-3 bg-white">
+                          <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                            <div className="d-flex align-items-center gap-2 flex-wrap">
+                              <StatusBadge name={upd.status_name} color={upd.status_color} />
+                              <span className="small text-secondary">
+                                {upd.updated_by_name || 'User'}
+                              </span>
                             </div>
-
-                            <p className="mb-2 text-dark" style={{ whiteSpace: 'pre-wrap' }}>
-                              {upd.message}
-                            </p>
-
-                            {upd.next_interaction_date && (
-                              <div className="small d-flex align-items-center gap-2">
-                                <span className="text-muted">
-                                  <i className="bi bi-calendar-event me-1" />
-                                  Next follow-up: <strong>{formatDate(upd.next_interaction_date)}</strong>
-                                </span>
-                                {nextBadge && (
-                                  <span className={`badge text-bg-${nextBadge.variant}`}>
-                                    {nextBadge.label}
-                                  </span>
-                                )}
-                              </div>
-                            )}
+                            <small className="text-muted tabular-nums">
+                              {formatDateTime(upd.created_at)}
+                            </small>
                           </div>
+
+                          <p className="mb-0 text-dark" style={{ whiteSpace: 'pre-wrap' }}>
+                            {upd.message}
+                          </p>
+
+                          {upd.next_interaction_date && (
+                            <div className="small text-muted mt-2 pt-2 border-top d-flex align-items-center gap-2 tabular-nums">
+                              <span>
+                                Next follow-up: <strong className="text-dark fw-medium">{formatDate(upd.next_interaction_date)}</strong>
+                              </span>
+                              {nextBadge && nextBadge.variant === 'danger' && (
+                                <span className="text-danger fw-medium">({nextBadge.label})</span>
+                              )}
+                            </div>
+                          )}
                         </div>
                       </div>
                     );
@@ -414,9 +380,9 @@ export default function LeadDetailsPage() {
 
       <ConfirmDialog
         open={deleteDialogOpen}
-        title="Delete Lead"
-        message={`Are you sure you want to delete "${lead.name}" (${lead.country_code} ${lead.phone})? This action cannot be undone.`}
-        confirmLabel="Delete Lead"
+        title="Delete lead"
+        message={`Delete "${lead.name}" (${lead.country_code} ${lead.phone})? This cannot be undone.`}
+        confirmLabel="Delete"
         confirmVariant="danger"
         loading={deleting}
         onConfirm={handleDeleteLead}

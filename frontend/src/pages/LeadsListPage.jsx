@@ -16,7 +16,6 @@ export default function LeadsListPage() {
   const location = useLocation();
   const navigate = useNavigate();
 
-  // Filter draft inputs vs committed URL query parameters
   const [searchInput, setSearchInput] = useState(() => searchParams.get('search') || '');
   const [statusInput, setStatusInput] = useState(() => searchParams.get('status_id') || '');
   const [creatorInput, setCreatorInput] = useState(() => searchParams.get('created_by') || '');
@@ -40,21 +39,18 @@ export default function LeadsListPage() {
   const currentPage = Number(searchParams.get('page') || 1);
   const currentPerPage = Number(searchParams.get('per_page') || 10);
 
-  // Sync URL params into inputs when user clicks Dashboard links or browser back/forward
   useEffect(() => {
     setSearchInput(currentSearch);
     setStatusInput(currentStatusId);
     setCreatorInput(currentCreatedBy);
   }, [currentSearch, currentStatusId, currentCreatedBy]);
 
-  // Clear router location state flash after reading once
   useEffect(() => {
     if (location.state?.flash) {
       navigate(location.pathname + location.search, { replace: true, state: null });
     }
   }, [location, navigate]);
 
-  // Load statuses (and creators list for Admin filter)
   useEffect(() => {
     let active = true;
     const loadDropdowns = async () => {
@@ -62,7 +58,7 @@ export default function LeadsListPage() {
         const stRes = await axiosClient.get('/statuses');
         if (active) setStatuses(stRes.data?.data?.statuses || []);
       } catch {
-        // Non-blocking
+        // Ignore dropdown load error
       }
 
       if (isAdmin) {
@@ -70,7 +66,7 @@ export default function LeadsListPage() {
           const usrRes = await axiosClient.get('/users', { params: { per_page: 100 } });
           if (active) setCreators(usrRes.data?.data?.users || []);
         } catch {
-          // Non-blocking
+          // Ignore dropdown load error
         }
       }
     };
@@ -162,7 +158,7 @@ export default function LeadsListPage() {
       link.remove();
       window.URL.revokeObjectURL(blobUrl);
 
-      setFlash({ type: 'success', message: 'CSV export downloaded successfully.' });
+      setFlash({ type: 'success', message: 'CSV export downloaded.' });
     } catch (err) {
       setFlash({ type: 'danger', message: extractApiError(err, 'Failed to export CSV.').message });
     } finally {
@@ -175,7 +171,7 @@ export default function LeadsListPage() {
     setDeleting(true);
     try {
       await axiosClient.delete(`/leads/${deleteTarget.id}`);
-      setFlash({ type: 'success', message: `Lead "${deleteTarget.name}" deleted successfully.` });
+      setFlash({ type: 'success', message: `Deleted lead "${deleteTarget.name}".` });
       setDeleteTarget(null);
       fetchLeads();
     } catch (err) {
@@ -190,13 +186,13 @@ export default function LeadsListPage() {
     {
       key: 'id',
       header: 'ID',
-      render: (row) => <span className="text-muted fw-medium">#{row.id}</span>,
+      render: (row) => <span className="text-muted tabular-nums">#{row.id}</span>,
     },
     {
       key: 'name',
-      header: 'Lead Name',
+      header: 'Name',
       render: (row) => (
-        <Link to={`/leads/${row.id}`} className="fw-semibold text-decoration-none">
+        <Link to={`/leads/${row.id}`} className="fw-medium text-decoration-none">
           {row.name}
         </Link>
       ),
@@ -205,7 +201,7 @@ export default function LeadsListPage() {
       key: 'phone',
       header: 'Phone',
       render: (row) => (
-        <span className="font-monospace">
+        <span className="tabular-nums">
           {row.country_code} {row.phone}
         </span>
       ),
@@ -219,9 +215,9 @@ export default function LeadsListPage() {
     },
     {
       key: 'next_interaction_date',
-      header: 'Next Follow-up',
+      header: 'Next follow-up',
       render: (row) => (
-        <span className="small text-muted">
+        <span className="small text-muted tabular-nums">
           {row.next_interaction_date ? formatDate(row.next_interaction_date) : '—'}
         </span>
       ),
@@ -230,15 +226,15 @@ export default function LeadsListPage() {
       ? [
           {
             key: 'creator_name',
-            header: 'Creator',
-            render: (row) => <span className="small">{row.creator_name || '—'}</span>,
+            header: 'Created by',
+            render: (row) => <span className="small text-secondary">{row.creator_name || '—'}</span>,
           },
         ]
       : []),
     {
       key: 'updated_at',
-      header: 'Updated At',
-      render: (row) => <span className="small text-muted">{formatDateTime(row.updated_at)}</span>,
+      header: 'Updated',
+      render: (row) => <span className="small text-muted tabular-nums">{formatDateTime(row.updated_at)}</span>,
     },
     {
       key: 'actions',
@@ -247,19 +243,18 @@ export default function LeadsListPage() {
       cellClassName: 'text-end text-nowrap',
       render: (row) => (
         <div className="btn-group btn-group-sm" role="group">
-          <Link to={`/leads/${row.id}`} className="btn btn-outline-primary" title="View Details & Updates">
-            <i className="bi bi-eye" />
+          <Link to={`/leads/${row.id}`} className="btn btn-outline-secondary">
+            View
           </Link>
-          <Link to={`/leads/${row.id}/edit`} className="btn btn-outline-secondary" title="Edit Lead">
-            <i className="bi bi-pencil" />
+          <Link to={`/leads/${row.id}/edit`} className="btn btn-outline-secondary">
+            Edit
           </Link>
           <button
             type="button"
             className="btn btn-outline-danger"
-            title="Delete Lead"
             onClick={() => setDeleteTarget(row)}
           >
-            <i className="bi bi-trash" />
+            Delete
           </button>
         </div>
       ),
@@ -270,38 +265,30 @@ export default function LeadsListPage() {
     <div>
       <div className="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-2 mb-4">
         <div>
-          <h3 className="fw-bold mb-1">{isAdmin ? 'All Leads' : 'My Leads'}</h3>
+          <h4 className="mb-1">{isAdmin ? 'All leads' : 'My leads'}</h4>
           <p className="text-muted small mb-0">
-            {isAdmin
-              ? 'Manage, filter, import, and export leads across all users.'
-              : 'View and manage leads created by your account.'}
+            {isAdmin ? 'Leads across all users' : 'Leads created by your account'}
           </p>
         </div>
         <div className="d-flex flex-wrap gap-2">
           {isAdmin && (
             <>
-              <Link to="/leads/import" className="btn btn-outline-primary">
-                <i className="bi bi-upload me-1" />
+              <Link to="/leads/import" className="btn btn-outline-secondary">
                 Import CSV
               </Link>
               <button
                 type="button"
-                className="btn btn-outline-success"
+                className="btn btn-outline-secondary"
                 disabled={exporting}
                 onClick={handleExportCsv}
               >
-                {exporting ? (
-                  <span className="spinner-border spinner-border-sm me-1" />
-                ) : (
-                  <i className="bi bi-download me-1" />
-                )}
+                {exporting && <span className="spinner-border spinner-border-sm me-2" />}
                 Export CSV
               </button>
             </>
           )}
           <Link to="/leads/new" className="btn btn-primary">
-            <i className="bi bi-plus-lg me-1" />
-            Add Lead
+            Add lead
           </Link>
         </div>
       </div>
@@ -310,7 +297,7 @@ export default function LeadsListPage() {
         <AlertMessage type={flash.type} message={flash.message} onClose={() => setFlash(null)} />
       )}
 
-      <div className="card border-0 shadow-sm mb-3">
+      <div className="card mb-3">
         <div className="card-body">
           <LeadFilters
             search={searchInput}
@@ -334,53 +321,50 @@ export default function LeadsListPage() {
         </div>
       </div>
 
-      <div className="card border-0 shadow-sm">
-        <div className="card-body">
-          <DataTable
-            columns={columns}
-            data={leads}
-            loading={loading}
-            error={error}
-            onRetry={fetchLeads}
-            emptyTitle="No leads matched your filters"
-            emptyDescription={
-              currentSearch || currentStatusId || currentCreatedBy
-                ? 'Try clearing your search or status filter.'
-                : 'Add your first lead to get started.'
-            }
-            emptyAction={
-              currentSearch || currentStatusId || currentCreatedBy ? (
-                <button type="button" className="btn btn-sm btn-outline-secondary" onClick={handleResetFilters}>
-                  Clear Filters
-                </button>
-              ) : (
-                <Link to="/leads/new" className="btn btn-sm btn-primary">
-                  <i className="bi bi-plus-lg me-1" />
-                  Add Lead
-                </Link>
-              )
-            }
-          />
+      <div className="card">
+        <DataTable
+          columns={columns}
+          data={leads}
+          loading={loading}
+          error={error}
+          onRetry={fetchLeads}
+          emptyTitle="No leads found"
+          emptyDescription={
+            currentSearch || currentStatusId || currentCreatedBy
+              ? 'Clear active filters to view all available leads.'
+              : 'Create a lead to get started.'
+          }
+          emptyAction={
+            currentSearch || currentStatusId || currentCreatedBy ? (
+              <button type="button" className="btn btn-sm btn-outline-secondary" onClick={handleResetFilters}>
+                Clear filters
+              </button>
+            ) : (
+              <Link to="/leads/new" className="btn btn-sm btn-primary">
+                Add lead
+              </Link>
+            )
+          }
+        />
 
-          {!loading && !error && pagination && (
-            <Pagination
-              pagination={pagination}
-              onPageChange={(nextPage) => updateQueryParams({ page: nextPage })}
-              onPerPageChange={(nextPerPage) => updateQueryParams({ per_page: nextPerPage, page: 1 })}
-            />
-          )}
-        </div>
+        {!loading && !error && pagination && (
+          <Pagination
+            pagination={pagination}
+            onPageChange={(nextPage) => updateQueryParams({ page: nextPage })}
+            onPerPageChange={(nextPerPage) => updateQueryParams({ per_page: nextPerPage, page: 1 })}
+          />
+        )}
       </div>
 
       <ConfirmDialog
         open={Boolean(deleteTarget)}
-        title="Delete Lead"
+        title="Delete lead"
         message={
           deleteTarget
-            ? `Are you sure you want to delete "${deleteTarget.name}" (${deleteTarget.country_code} ${deleteTarget.phone})? All follow-up history for this lead will also be permanently removed.`
+            ? `Delete "${deleteTarget.name}" (${deleteTarget.country_code} ${deleteTarget.phone})? Follow-up history for this lead will also be removed.`
             : ''
         }
-        confirmLabel="Delete Lead"
+        confirmLabel="Delete"
         confirmVariant="danger"
         loading={deleting}
         onConfirm={handleConfirmDelete}

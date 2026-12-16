@@ -82,24 +82,24 @@ ON DUPLICATE KEY UPDATE `color` = VALUES(`color`), `sort_order` = VALUES(`sort_o
 -- Seed sample users (password for all sample accounts: Password@123)
 -- Hash generated with PHP password_hash('Password@123', PASSWORD_BCRYPT)
 INSERT INTO `users` (`id`, `name`, `email`, `password_hash`, `role`, `is_active`) VALUES
-  (1, 'Admin User', 'admin@example.com', '$2y$12$AgxdbMsl5okSInv9rYQsVuNxeIcB3wf7zcZ9VnqpFskUmO3rbVCvO', 'admin', 1),
-  (2, 'Alice Sales', 'alice@example.com', '$2y$12$AgxdbMsl5okSInv9rYQsVuNxeIcB3wf7zcZ9VnqpFskUmO3rbVCvO', 'user', 1),
-  (3, 'Bob Sales', 'bob@example.com', '$2y$12$AgxdbMsl5okSInv9rYQsVuNxeIcB3wf7zcZ9VnqpFskUmO3rbVCvO', 'user', 1)
+  (1, 'Admin', 'admin@example.com', '$2y$12$AgxdbMsl5okSInv9rYQsVuNxeIcB3wf7zcZ9VnqpFskUmO3rbVCvO', 'admin', 1),
+  (2, 'Alice Carter', 'alice@example.com', '$2y$12$AgxdbMsl5okSInv9rYQsVuNxeIcB3wf7zcZ9VnqpFskUmO3rbVCvO', 'user', 1),
+  (3, 'Bob Jenkins', 'bob@example.com', '$2y$12$AgxdbMsl5okSInv9rYQsVuNxeIcB3wf7zcZ9VnqpFskUmO3rbVCvO', 'user', 1)
 ON DUPLICATE KEY UPDATE `name` = VALUES(`name`), `password_hash` = VALUES(`password_hash`);
 
 -- Seed sample leads
 INSERT INTO `leads` (`id`, `name`, `country_code`, `phone`, `status_id`, `created_by`) VALUES
-  (1, 'Rahul Sharma', '+91', '9876543210', 1, 2),
-  (2, 'Priya Nair', '+91', '9822334455', 2, 2),
-  (3, 'John Miller', '+1', '4155550199', 3, 3),
-  (4, 'Sarah Jenkins', '+44', '7700900123', 4, 1),
-  (5, 'Amitabh Verma', '+91', '9811223344', 5, 2)
+  (1, 'Karan Mehta', '+91', '9876543210', 1, 2),
+  (2, 'Sneha Kulkarni', '+91', '9822334455', 2, 2),
+  (3, 'Daniel Brooks', '+1', '4155550199', 3, 3),
+  (4, 'Hannah Reid', '+44', '7700900123', 4, 1),
+  (5, 'Vikram Joshi', '+91', '9811223344', 5, 2)
 ON DUPLICATE KEY UPDATE `name` = VALUES(`name`);
 
 -- Seed sample lead updates
 INSERT INTO `lead_updates` (`lead_id`, `status_id`, `message`, `next_interaction_date`, `created_by`) VALUES
-  (1, 1, 'Initial inquiry received via website form.', DATE_ADD(CURDATE(), INTERVAL 2 DAY), 2),
-  (2, 2, 'Called customer; shared product brochure over email.', DATE_ADD(CURDATE(), INTERVAL 3 DAY), 2),
-  (3, 3, 'Demo scheduled with engineering team.', DATE_ADD(CURDATE(), INTERVAL 1 DAY), 3),
-  (4, 4, 'Requested pricing proposal for 50 seats.', DATE_ADD(CURDATE(), INTERVAL 5 DAY), 1),
-  (5, 5, 'Signed annual contract and completed onboarding.', NULL, 2);
+  (1, 1, 'Inbound inquiry from contact form regarding annual plan.', DATE_ADD(CURDATE(), INTERVAL 2 DAY), 2),
+  (2, 2, 'Spoke on call and sent pricing sheet over email.', DATE_ADD(CURDATE(), INTERVAL 3 DAY), 2),
+  (3, 3, 'Walkthrough scheduled for Friday morning.', DATE_ADD(CURDATE(), INTERVAL 1 DAY), 3),
+  (4, 4, 'Asked for updated quote covering 50 seats.', DATE_ADD(CURDATE(), INTERVAL 5 DAY), 1),
+  (5, 5, 'Agreement signed, onboarding started.', NULL, 2);

@@ -10,7 +10,6 @@ export default function LeadFilters({
   onCreatedByChange,
   onReset,
   onSubmit,
-  extraActions,
 }) {
   const hasFilters = Boolean(search || statusId || createdBy);
 
@@ -21,28 +20,23 @@ export default function LeadFilters({
 
   return (
     <form onSubmit={handleFormSubmit} className="row g-2 align-items-end">
-      <div className="col-12 col-md-4 col-lg-4">
-        <label htmlFor="leadSearchInput" className="form-label small fw-semibold text-muted mb-1">
-          Search by Name or Phone
+      <div className="col-12 col-md-4">
+        <label htmlFor="leadSearchInput" className="form-label">
+          Search
         </label>
-        <div className="input-group">
-          <span className="input-group-text bg-white">
-            <i className="bi bi-search text-muted" />
-          </span>
-          <input
-            id="leadSearchInput"
-            type="text"
-            className="form-control"
-            placeholder="Search lead name or phone..."
-            value={search}
-            onChange={(e) => onSearchChange(e.target.value)}
-          />
-        </div>
+        <input
+          id="leadSearchInput"
+          type="text"
+          className="form-control"
+          placeholder="Name or phone"
+          value={search}
+          onChange={(e) => onSearchChange(e.target.value)}
+        />
       </div>
 
-      <div className="col-12 col-sm-6 col-md-3 col-lg-3">
-        <label htmlFor="leadStatusFilter" className="form-label small fw-semibold text-muted mb-1">
-          Filter by Status
+      <div className="col-12 col-sm-6 col-md-3">
+        <label htmlFor="leadStatusFilter" className="form-label">
+          Status
         </label>
         <select
           id="leadStatusFilter"
@@ -50,7 +44,7 @@ export default function LeadFilters({
           value={statusId}
           onChange={(e) => onStatusChange(e.target.value)}
         >
-          <option value="">All Statuses</option>
+          <option value="">All statuses</option>
           {statuses.map((st) => (
             <option key={st.id} value={String(st.id)}>
               {st.name}{Number(st.is_active) === 0 ? ' (Inactive)' : ''}
@@ -60,9 +54,9 @@ export default function LeadFilters({
       </div>
 
       {isAdmin && creators.length > 0 && onCreatedByChange && (
-        <div className="col-12 col-sm-6 col-md-3 col-lg-2">
-          <label htmlFor="leadCreatorFilter" className="form-label small fw-semibold text-muted mb-1">
-            Creator
+        <div className="col-12 col-sm-6 col-md-3">
+          <label htmlFor="leadCreatorFilter" className="form-label">
+            Created by
           </label>
           <select
             id="leadCreatorFilter"
@@ -70,7 +64,7 @@ export default function LeadFilters({
             value={createdBy}
             onChange={(e) => onCreatedByChange(e.target.value)}
           >
-            <option value="">All Creators</option>
+            <option value="">All users</option>
             {creators.map((u) => (
               <option key={u.id} value={String(u.id)}>
                 {u.name}
@@ -80,10 +74,9 @@ export default function LeadFilters({
         </div>
       )}
 
-      <div className="col-12 col-md-auto d-flex flex-wrap gap-2">
+      <div className="col-12 col-md-auto d-flex gap-2">
         <button type="submit" className="btn btn-primary">
-          <i className="bi bi-funnel me-1" />
-          Apply
+          Filter
         </button>
         <button
           type="button"
@@ -91,10 +84,8 @@ export default function LeadFilters({
           disabled={!hasFilters}
           onClick={onReset}
         >
-          <i className="bi bi-x-circle me-1" />
           Reset
         </button>
-        {extraActions}
       </div>
     </form>
   );

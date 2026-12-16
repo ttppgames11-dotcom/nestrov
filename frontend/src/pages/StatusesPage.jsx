@@ -13,7 +13,6 @@ export default function StatusesPage() {
   const [error, setError] = useState('');
   const [flash, setFlash] = useState(null);
 
-  // Add/Edit modal
   const [modalOpen, setModalOpen] = useState(false);
   const [editingStatus, setEditingStatus] = useState(null);
   const [formValues, setFormValues] = useState({
@@ -26,7 +25,6 @@ export default function StatusesPage() {
   const [modalError, setModalError] = useState('');
   const [saving, setSaving] = useState(false);
 
-  // Confirm dialogs
   const [toggleTarget, setToggleTarget] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [actionLoading, setActionLoading] = useState(false);
@@ -38,7 +36,7 @@ export default function StatusesPage() {
       const res = await axiosClient.get('/statuses');
       setStatuses(res.data?.data?.statuses || []);
     } catch (err) {
-      setError(extractApiError(err, 'Failed to load lead statuses.').message);
+      setError(extractApiError(err, 'Failed to load statuses.').message);
     } finally {
       setLoading(false);
     }
@@ -92,10 +90,10 @@ export default function StatusesPage() {
     try {
       if (editingStatus) {
         await axiosClient.put(`/statuses/${editingStatus.id}`, payload);
-        setFlash({ type: 'success', message: `Status "${payload.name}" updated.` });
+        setFlash({ type: 'success', message: `Updated status "${payload.name}".` });
       } else {
         await axiosClient.post('/statuses', payload);
-        setFlash({ type: 'success', message: `Status "${payload.name}" created.` });
+        setFlash({ type: 'success', message: `Created status "${payload.name}".` });
       }
       setModalOpen(false);
       fetchStatuses();
@@ -129,7 +127,7 @@ export default function StatusesPage() {
     setActionLoading(true);
     try {
       await axiosClient.delete(`/statuses/${deleteTarget.id}`);
-      setFlash({ type: 'success', message: `Status "${deleteTarget.name}" deleted.` });
+      setFlash({ type: 'success', message: `Deleted status "${deleteTarget.name}".` });
       setDeleteTarget(null);
       fetchStatuses();
     } catch (err) {
@@ -144,28 +142,28 @@ export default function StatusesPage() {
     {
       key: 'sort_order',
       header: 'Order',
-      render: (row) => <span className="text-muted fw-medium">{row.sort_order}</span>,
+      render: (row) => <span className="text-muted tabular-nums">{row.sort_order}</span>,
     },
     {
       key: 'name',
-      header: 'Status Name',
-      render: (row) => <span className="fw-semibold">{row.name}</span>,
+      header: 'Name',
+      render: (row) => <span className="fw-medium">{row.name}</span>,
     },
     {
       key: 'preview',
-      header: 'Badge Preview',
+      header: 'Tag',
       render: (row) => <StatusBadge name={row.name} color={row.color} isActive={row.is_active} />,
     },
     {
       key: 'leads_count',
-      header: 'Assigned Leads',
-      render: (row) => <span className="fw-semibold">{row.leads_count ?? 0}</span>,
+      header: 'Leads',
+      render: (row) => <span className="tabular-nums">{row.leads_count ?? 0}</span>,
     },
     {
       key: 'is_active',
       header: 'State',
       render: (row) => (
-        <span className={`badge ${Number(row.is_active) === 1 ? 'text-bg-success' : 'text-bg-secondary'}`}>
+        <span className="small text-secondary">
           {Number(row.is_active) === 1 ? 'Active' : 'Inactive'}
         </span>
       ),
@@ -184,12 +182,11 @@ export default function StatusesPage() {
               className="btn btn-outline-secondary"
               onClick={() => openEditModal(row)}
             >
-              <i className="bi bi-pencil me-1" />
               Edit
             </button>
             <button
               type="button"
-              className={`btn ${isActive ? 'btn-outline-warning' : 'btn-outline-success'}`}
+              className="btn btn-outline-secondary"
               onClick={() => setToggleTarget(row)}
             >
               {isActive ? 'Deactivate' : 'Activate'}
@@ -197,10 +194,9 @@ export default function StatusesPage() {
             <button
               type="button"
               className="btn btn-outline-danger"
-              title="Delete unreferenced status"
               onClick={() => setDeleteTarget(row)}
             >
-              <i className="bi bi-trash" />
+              Delete
             </button>
           </div>
         );
@@ -210,16 +206,15 @@ export default function StatusesPage() {
 
   return (
     <div>
-      <div className="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-2 mb-4">
+      <div className="d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-2 mb-4">
         <div>
-          <h3 className="fw-bold mb-1">Lead Status Management</h3>
+          <h4 className="mb-1">Lead statuses</h4>
           <p className="text-muted small mb-0">
-            Configure available lead statuses. Statuses assigned to leads can be deactivated instead of deleted.
+            Manage available statuses. Statuses in use can be deactivated instead of deleted.
           </p>
         </div>
         <button type="button" className="btn btn-primary" onClick={openCreateModal}>
-          <i className="bi bi-plus-lg me-1" />
-          Add Status
+          Add status
         </button>
       </div>
 
@@ -227,30 +222,27 @@ export default function StatusesPage() {
         <AlertMessage type={flash.type} message={flash.message} onClose={() => setFlash(null)} />
       )}
 
-      <div className="card border-0 shadow-sm">
-        <div className="card-body">
-          <DataTable
-            columns={columns}
-            data={statuses}
-            loading={loading}
-            error={error}
-            onRetry={fetchStatuses}
-            emptyTitle="No lead statuses found"
-            emptyDescription="Create your first lead status to classify leads."
-          />
-        </div>
+      <div className="card">
+        <DataTable
+          columns={columns}
+          data={statuses}
+          loading={loading}
+          error={error}
+          onRetry={fetchStatuses}
+          emptyTitle="No lead statuses found"
+          emptyDescription="Add a status to classify leads."
+        />
       </div>
 
-      {/* Add / Edit Status Modal */}
       {modalOpen && (
         <>
           <div className="modal-backdrop fade show" />
           <div className="modal fade show d-block" tabIndex="-1" role="dialog" aria-modal="true">
             <div className="modal-dialog modal-dialog-centered">
-              <div className="modal-content border-0 shadow-lg">
+              <div className="modal-content">
                 <div className="modal-header">
-                  <h5 className="modal-title fw-semibold">
-                    {editingStatus ? `Edit Status — ${editingStatus.name}` : 'Add Lead Status'}
+                  <h5 className="modal-title fs-6 fw-semibold">
+                    {editingStatus ? `Edit status — ${editingStatus.name}` : 'Add lead status'}
                   </h5>
                   <button
                     type="button"
@@ -268,14 +260,14 @@ export default function StatusesPage() {
                     />
 
                     <div className="mb-3">
-                      <label htmlFor="statusName" className="form-label fw-semibold">
-                        Status Name <span className="text-danger">*</span>
+                      <label htmlFor="statusName" className="form-label">
+                        Name <span className="text-danger">*</span>
                       </label>
                       <input
                         id="statusName"
                         type="text"
                         className={`form-control ${formErrors.name ? 'is-invalid' : ''}`}
-                        placeholder="e.g., Qualified"
+                        placeholder="Qualified"
                         value={formValues.name}
                         onChange={(e) => setFormValues((p) => ({ ...p, name: e.target.value }))}
                       />
@@ -284,8 +276,8 @@ export default function StatusesPage() {
 
                     <div className="row g-3 mb-3">
                       <div className="col-6">
-                        <label htmlFor="statusColor" className="form-label fw-semibold">
-                          Badge Color
+                        <label htmlFor="statusColor" className="form-label">
+                          Color indicator
                         </label>
                         <select
                           id="statusColor"
@@ -302,8 +294,8 @@ export default function StatusesPage() {
                       </div>
 
                       <div className="col-6">
-                        <label htmlFor="statusOrder" className="form-label fw-semibold">
-                          Sort Order
+                        <label htmlFor="statusOrder" className="form-label">
+                          Sort order
                         </label>
                         <input
                           id="statusOrder"
@@ -316,8 +308,8 @@ export default function StatusesPage() {
                     </div>
 
                     <div className="mb-3">
-                      <label htmlFor="statusActive" className="form-label fw-semibold">
-                        Active State
+                      <label htmlFor="statusActive" className="form-label">
+                        State
                       </label>
                       <select
                         id="statusActive"
@@ -325,13 +317,13 @@ export default function StatusesPage() {
                         value={formValues.is_active}
                         onChange={(e) => setFormValues((p) => ({ ...p, is_active: Number(e.target.value) }))}
                       >
-                        <option value={1}>Active (Selectable on leads)</option>
-                        <option value={0}>Inactive (Hidden from new leads)</option>
+                        <option value={1}>Active</option>
+                        <option value={0}>Inactive</option>
                       </select>
                     </div>
 
-                    <div className="p-3 bg-light rounded-3 d-flex align-items-center justify-content-between">
-                      <span className="small text-muted">Badge preview:</span>
+                    <div className="p-3 border rounded-2 d-flex align-items-center justify-content-between bg-light">
+                      <span className="small text-muted">Preview</span>
                       <StatusBadge
                         name={formValues.name || 'Preview'}
                         color={formValues.color}
@@ -339,7 +331,7 @@ export default function StatusesPage() {
                       />
                     </div>
                   </div>
-                  <div className="modal-footer bg-light">
+                  <div className="modal-footer">
                     <button
                       type="button"
                       className="btn btn-outline-secondary"
@@ -350,7 +342,7 @@ export default function StatusesPage() {
                     </button>
                     <button type="submit" className="btn btn-primary" disabled={saving}>
                       {saving && <span className="spinner-border spinner-border-sm me-2" />}
-                      {editingStatus ? 'Update Status' : 'Create Status'}
+                      {editingStatus ? 'Save changes' : 'Create status'}
                     </button>
                   </div>
                 </form>
@@ -362,16 +354,16 @@ export default function StatusesPage() {
 
       <ConfirmDialog
         open={Boolean(toggleTarget)}
-        title={toggleTarget && Number(toggleTarget.is_active) === 1 ? 'Deactivate Status' : 'Activate Status'}
+        title={toggleTarget && Number(toggleTarget.is_active) === 1 ? 'Deactivate status' : 'Activate status'}
         message={
           toggleTarget
             ? Number(toggleTarget.is_active) === 1
-              ? `Deactivate "${toggleTarget.name}"? Existing leads keep this status, but it won't be selectable for new leads.`
-              : `Activate "${toggleTarget.name}" so users can select it when creating or updating leads?`
+              ? `Deactivate "${toggleTarget.name}"? Existing leads keep this status, but it will be hidden for new leads.`
+              : `Activate "${toggleTarget.name}" for new and updated leads?`
             : ''
         }
         confirmLabel={toggleTarget && Number(toggleTarget.is_active) === 1 ? 'Deactivate' : 'Activate'}
-        confirmVariant={toggleTarget && Number(toggleTarget.is_active) === 1 ? 'warning' : 'success'}
+        confirmVariant={toggleTarget && Number(toggleTarget.is_active) === 1 ? 'danger' : 'primary'}
         loading={actionLoading}
         onConfirm={handleConfirmToggle}
         onCancel={() => setToggleTarget(null)}
@@ -379,13 +371,13 @@ export default function StatusesPage() {
 
       <ConfirmDialog
         open={Boolean(deleteTarget)}
-        title="Delete Lead Status"
+        title="Delete lead status"
         message={
           deleteTarget
-            ? `Delete "${deleteTarget.name}"? Deletion is only allowed if no leads or follow-up history entries reference it.`
+            ? `Delete "${deleteTarget.name}"? Only statuses without referenced leads or history entries can be deleted.`
             : ''
         }
-        confirmLabel="Delete Status"
+        confirmLabel="Delete"
         confirmVariant="danger"
         loading={actionLoading}
         onConfirm={handleConfirmDelete}

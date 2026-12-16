@@ -4,6 +4,7 @@ import AlertMessage from '../components/AlertMessage';
 import ConfirmDialog from '../components/ConfirmDialog';
 import DataTable from '../components/DataTable';
 import Pagination from '../components/Pagination';
+import StatusBadge from '../components/StatusBadge';
 import { useAuth } from '../context/AuthContext';
 import { formatDateTime } from '../utils/formatters';
 import { validateUserForm } from '../utils/validators';
@@ -17,14 +18,12 @@ export default function UsersPage() {
   const [error, setError] = useState('');
   const [flash, setFlash] = useState(null);
 
-  // Filters
   const [search, setSearch] = useState('');
   const [roleFilter, setRoleFilter] = useState('');
   const [activeFilter, setActiveFilter] = useState('');
   const [page, setPage] = useState(1);
   const [perPage, setPerPage] = useState(10);
 
-  // Add/Edit modal
   const [modalOpen, setModalOpen] = useState(false);
   const [editingUser, setEditingUser] = useState(null);
   const [formValues, setFormValues] = useState({
@@ -38,7 +37,6 @@ export default function UsersPage() {
   const [modalError, setModalError] = useState('');
   const [saving, setSaving] = useState(false);
 
-  // Toggle confirmation
   const [toggleTarget, setToggleTarget] = useState(null);
   const [toggling, setToggling] = useState(false);
 
@@ -113,10 +111,10 @@ export default function UsersPage() {
     try {
       if (isEdit) {
         await axiosClient.put(`/users/${editingUser.id}`, payload);
-        setFlash({ type: 'success', message: `User "${payload.name}" updated successfully.` });
+        setFlash({ type: 'success', message: `Updated user "${payload.name}".` });
       } else {
         await axiosClient.post('/users', payload);
-        setFlash({ type: 'success', message: `User "${payload.name}" created successfully.` });
+        setFlash({ type: 'success', message: `Created user "${payload.name}".` });
       }
       setModalOpen(false);
       fetchUsers();
@@ -146,16 +144,16 @@ export default function UsersPage() {
   };
 
   const columns = [
-    { key: 'id', header: 'ID', render: (row) => <span className="text-muted">#{row.id}</span> },
+    { key: 'id', header: 'ID', render: (row) => <span className="text-muted tabular-nums">#{row.id}</span> },
     {
       key: 'name',
       header: 'User',
       render: (row) => (
         <div>
-          <div className="fw-semibold">
+          <div className="fw-medium">
             {row.name}
             {Number(row.id) === Number(currentUser?.id) && (
-              <span className="badge text-bg-light border text-secondary ms-2">You</span>
+              <span className="text-muted small ms-2">(You)</span>
             )}
           </div>
           <small className="text-muted">{row.email}</small>
@@ -165,30 +163,27 @@ export default function UsersPage() {
     {
       key: 'role',
       header: 'Role',
-      render: (row) => (
-        <span className={`badge ${row.role === 'admin' ? 'text-bg-warning text-dark' : 'text-bg-info text-dark'}`}>
-          {row.role === 'admin' ? 'Admin' : 'User'}
-        </span>
-      ),
+      render: (row) => <span className="text-secondary">{row.role === 'admin' ? 'Admin' : 'User'}</span>,
     },
     {
       key: 'is_active',
-      header: 'Account Status',
+      header: 'Account',
       render: (row) => (
-        <span className={`badge ${Number(row.is_active) === 1 ? 'text-bg-success' : 'text-bg-secondary'}`}>
-          {Number(row.is_active) === 1 ? 'Active' : 'Inactive'}
-        </span>
+        <StatusBadge
+          name={Number(row.is_active) === 1 ? 'Active' : 'Inactive'}
+          color={Number(row.is_active) === 1 ? 'success' : 'secondary'}
+        />
       ),
     },
     {
       key: 'leads_count',
       header: 'Leads',
-      render: (row) => <span className="fw-semibold">{row.leads_count ?? 0}</span>,
+      render: (row) => <span className="tabular-nums">{row.leads_count ?? 0}</span>,
     },
     {
       key: 'created_at',
-      header: 'Created At',
-      render: (row) => <span className="small text-muted">{formatDateTime(row.created_at)}</span>,
+      header: 'Created',
+      render: (row) => <span className="small text-muted tabular-nums">{formatDateTime(row.created_at)}</span>,
     },
     {
       key: 'actions',
@@ -203,17 +198,14 @@ export default function UsersPage() {
             <button
               type="button"
               className="btn btn-outline-secondary"
-              title="Edit User"
               onClick={() => openEditModal(row)}
             >
-              <i className="bi bi-pencil me-1" />
               Edit
             </button>
             <button
               type="button"
-              className={`btn ${isActive ? 'btn-outline-danger' : 'btn-outline-success'}`}
+              className={`btn ${isActive ? 'btn-outline-danger' : 'btn-outline-secondary'}`}
               disabled={isSelf}
-              title={isSelf ? 'Cannot deactivate your own account' : isActive ? 'Deactivate User' : 'Activate User'}
               onClick={() => setToggleTarget(row)}
             >
               {isActive ? 'Deactivate' : 'Activate'}
@@ -226,16 +218,15 @@ export default function UsersPage() {
 
   return (
     <div>
-      <div className="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-2 mb-4">
+      <div className="d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-2 mb-4">
         <div>
-          <h3 className="fw-bold mb-1">User Management</h3>
+          <h4 className="mb-1">Users</h4>
           <p className="text-muted small mb-0">
-            Create user accounts, manage roles, and activate or deactivate access.
+            Manage accounts, roles, and active access.
           </p>
         </div>
         <button type="button" className="btn btn-primary" onClick={openCreateModal}>
-          <i className="bi bi-person-plus me-1" />
-          Add User
+          Add user
         </button>
       </div>
 
@@ -243,18 +234,18 @@ export default function UsersPage() {
         <AlertMessage type={flash.type} message={flash.message} onClose={() => setFlash(null)} />
       )}
 
-      <div className="card border-0 shadow-sm mb-3">
+      <div className="card mb-3">
         <div className="card-body">
           <div className="row g-2 align-items-end">
             <div className="col-12 col-md-4">
-              <label htmlFor="userSearch" className="form-label small fw-semibold text-muted mb-1">
-                Search Name or Email
+              <label htmlFor="userSearch" className="form-label">
+                Search
               </label>
               <input
                 id="userSearch"
                 type="text"
                 className="form-control"
-                placeholder="Search users..."
+                placeholder="Name or email"
                 value={search}
                 onChange={(e) => {
                   setSearch(e.target.value);
@@ -263,7 +254,7 @@ export default function UsersPage() {
               />
             </div>
             <div className="col-6 col-md-3">
-              <label htmlFor="userRoleFilter" className="form-label small fw-semibold text-muted mb-1">
+              <label htmlFor="userRoleFilter" className="form-label">
                 Role
               </label>
               <select
@@ -275,14 +266,14 @@ export default function UsersPage() {
                   setPage(1);
                 }}
               >
-                <option value="">All Roles</option>
+                <option value="">All roles</option>
                 <option value="admin">Admin</option>
                 <option value="user">User</option>
               </select>
             </div>
             <div className="col-6 col-md-3">
-              <label htmlFor="userActiveFilter" className="form-label small fw-semibold text-muted mb-1">
-                Status
+              <label htmlFor="userActiveFilter" className="form-label">
+                Account state
               </label>
               <select
                 id="userActiveFilter"
@@ -293,7 +284,7 @@ export default function UsersPage() {
                   setPage(1);
                 }}
               >
-                <option value="">All Statuses</option>
+                <option value="">All</option>
                 <option value="1">Active</option>
                 <option value="0">Inactive</option>
               </select>
@@ -316,41 +307,38 @@ export default function UsersPage() {
         </div>
       </div>
 
-      <div className="card border-0 shadow-sm">
-        <div className="card-body">
-          <DataTable
-            columns={columns}
-            data={users}
-            loading={loading}
-            error={error}
-            onRetry={fetchUsers}
-            emptyTitle="No users found"
-            emptyDescription="Try clearing the search or role filters."
-          />
+      <div className="card">
+        <DataTable
+          columns={columns}
+          data={users}
+          loading={loading}
+          error={error}
+          onRetry={fetchUsers}
+          emptyTitle="No users found"
+          emptyDescription="Clear active filters to list all users."
+        />
 
-          {!loading && !error && pagination && (
-            <Pagination
-              pagination={pagination}
-              onPageChange={setPage}
-              onPerPageChange={(nextPerPage) => {
-                setPerPage(nextPerPage);
-                setPage(1);
-              }}
-            />
-          )}
-        </div>
+        {!loading && !error && pagination && (
+          <Pagination
+            pagination={pagination}
+            onPageChange={setPage}
+            onPerPageChange={(nextPerPage) => {
+              setPerPage(nextPerPage);
+              setPage(1);
+            }}
+          />
+        )}
       </div>
 
-      {/* Add / Edit User Modal */}
       {modalOpen && (
         <>
           <div className="modal-backdrop fade show" />
           <div className="modal fade show d-block" tabIndex="-1" role="dialog" aria-modal="true">
             <div className="modal-dialog modal-dialog-centered">
-              <div className="modal-content border-0 shadow-lg">
+              <div className="modal-content">
                 <div className="modal-header">
-                  <h5 className="modal-title fw-semibold">
-                    {editingUser ? `Edit User — ${editingUser.name}` : 'Add New User'}
+                  <h5 className="modal-title fs-6 fw-semibold">
+                    {editingUser ? `Edit user — ${editingUser.name}` : 'Add user'}
                   </h5>
                   <button
                     type="button"
@@ -368,7 +356,7 @@ export default function UsersPage() {
                     />
 
                     <div className="mb-3">
-                      <label htmlFor="userName" className="form-label fw-semibold">
+                      <label htmlFor="userName" className="form-label">
                         Name <span className="text-danger">*</span>
                       </label>
                       <input
@@ -382,7 +370,7 @@ export default function UsersPage() {
                     </div>
 
                     <div className="mb-3">
-                      <label htmlFor="userEmail" className="form-label fw-semibold">
+                      <label htmlFor="userEmail" className="form-label">
                         Email <span className="text-danger">*</span>
                       </label>
                       <input
@@ -396,8 +384,8 @@ export default function UsersPage() {
                     </div>
 
                     <div className="mb-3">
-                      <label htmlFor="userPassword" className="form-label fw-semibold">
-                        Password {editingUser ? <span className="text-muted fw-normal small">(Leave blank to keep unchanged)</span> : <span className="text-danger">*</span>}
+                      <label htmlFor="userPassword" className="form-label">
+                        Password {editingUser ? <span className="text-muted fw-normal">(Optional)</span> : <span className="text-danger">*</span>}
                       </label>
                       <input
                         id="userPassword"
@@ -405,14 +393,14 @@ export default function UsersPage() {
                         className={`form-control ${formErrors.password ? 'is-invalid' : ''}`}
                         value={formValues.password}
                         onChange={(e) => setFormValues((p) => ({ ...p, password: e.target.value }))}
-                        placeholder={editingUser ? '••••••••' : 'Minimum 6 characters'}
+                        placeholder={editingUser ? 'Leave blank to keep existing password' : 'Minimum 6 characters'}
                       />
                       {formErrors.password && <div className="invalid-feedback">{formErrors.password}</div>}
                     </div>
 
                     <div className="row g-3">
                       <div className="col-6">
-                        <label htmlFor="userRole" className="form-label fw-semibold">
+                        <label htmlFor="userRole" className="form-label">
                           Role <span className="text-danger">*</span>
                         </label>
                         <select
@@ -429,7 +417,7 @@ export default function UsersPage() {
                       </div>
 
                       <div className="col-6">
-                        <label htmlFor="userActive" className="form-label fw-semibold">
+                        <label htmlFor="userActive" className="form-label">
                           Status
                         </label>
                         <select
@@ -446,7 +434,7 @@ export default function UsersPage() {
                       </div>
                     </div>
                   </div>
-                  <div className="modal-footer bg-light">
+                  <div className="modal-footer">
                     <button
                       type="button"
                       className="btn btn-outline-secondary"
@@ -457,7 +445,7 @@ export default function UsersPage() {
                     </button>
                     <button type="submit" className="btn btn-primary" disabled={saving}>
                       {saving && <span className="spinner-border spinner-border-sm me-2" />}
-                      {editingUser ? 'Update User' : 'Create User'}
+                      {editingUser ? 'Save changes' : 'Create user'}
                     </button>
                   </div>
                 </form>
@@ -469,16 +457,16 @@ export default function UsersPage() {
 
       <ConfirmDialog
         open={Boolean(toggleTarget)}
-        title={toggleTarget && Number(toggleTarget.is_active) === 1 ? 'Deactivate User' : 'Activate User'}
+        title={toggleTarget && Number(toggleTarget.is_active) === 1 ? 'Deactivate user' : 'Activate user'}
         message={
           toggleTarget
             ? Number(toggleTarget.is_active) === 1
               ? `Deactivate "${toggleTarget.name}" (${toggleTarget.email})? They will no longer be able to sign in.`
-              : `Activate "${toggleTarget.name}" (${toggleTarget.email})? They will regain access to their account.`
+              : `Activate "${toggleTarget.name}" (${toggleTarget.email})?`
             : ''
         }
         confirmLabel={toggleTarget && Number(toggleTarget.is_active) === 1 ? 'Deactivate' : 'Activate'}
-        confirmVariant={toggleTarget && Number(toggleTarget.is_active) === 1 ? 'danger' : 'success'}
+        confirmVariant={toggleTarget && Number(toggleTarget.is_active) === 1 ? 'danger' : 'primary'}
         loading={toggling}
         onConfirm={handleConfirmToggle}
         onCancel={() => setToggleTarget(null)}

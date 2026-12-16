@@ -12,7 +12,7 @@ export default function LeadForm({
   statuses = [],
   backendErrors = {},
   submitting = false,
-  submitLabel = 'Save Lead',
+  submitLabel = 'Save lead',
   onSubmit,
   onCancel,
 }) {
@@ -40,7 +40,6 @@ export default function LeadForm({
     setClientErrors({});
   }, [initialValues]);
 
-  // Default to first active status on new lead if status_id is empty
   useEffect(() => {
     if (!values.status_id && statuses.length > 0) {
       const firstActive = statuses.find((s) => Number(s.is_active) === 1);
@@ -99,14 +98,14 @@ export default function LeadForm({
     <form onSubmit={handleSubmit} noValidate>
       <div className="row g-3">
         <div className="col-12">
-          <label htmlFor="leadName" className="form-label fw-semibold">
-            Lead Name <span className="text-danger">*</span>
+          <label htmlFor="leadName" className="form-label">
+            Name <span className="text-danger">*</span>
           </label>
           <input
             id="leadName"
             type="text"
             className={`form-control ${errors.name ? 'is-invalid' : ''}`}
-            placeholder="e.g., Rahul Sharma"
+            placeholder="Full name"
             value={values.name}
             onChange={(e) => handleChange('name', e.target.value)}
             maxLength={150}
@@ -116,8 +115,8 @@ export default function LeadForm({
         </div>
 
         <div className="col-12 col-md-5">
-          <label htmlFor="countryCodeSelect" className="form-label fw-semibold">
-            Country Code <span className="text-danger">*</span>
+          <label htmlFor="countryCodeSelect" className="form-label">
+            Country code <span className="text-danger">*</span>
           </label>
           <select
             id="countryCodeSelect"
@@ -130,7 +129,7 @@ export default function LeadForm({
                 {c.label}
               </option>
             ))}
-            <option value="CUSTOM">Other (Enter custom code)</option>
+            <option value="CUSTOM">Other code</option>
           </select>
 
           {customCodeMode && (
@@ -138,30 +137,29 @@ export default function LeadForm({
               id="customCountryCode"
               type="text"
               className={`form-control mt-2 ${errors.country_code ? 'is-invalid' : ''}`}
-              placeholder="e.g., +880"
+              placeholder="+880"
               value={values.country_code}
               onChange={(e) => handleChange('country_code', e.target.value)}
               maxLength={10}
             />
           )}
           {errors.country_code && <div className="invalid-feedback d-block">{errors.country_code}</div>}
-          <div className="form-text">Stored consistently with leading + (e.g. +91).</div>
         </div>
 
         <div className="col-12 col-md-7">
-          <label htmlFor="leadPhone" className="form-label fw-semibold">
-            Phone Number <span className="text-danger">*</span>
+          <label htmlFor="leadPhone" className="form-label">
+            Phone number <span className="text-danger">*</span>
           </label>
           <div className="input-group has-validation">
-            <span className="input-group-text bg-light fw-semibold">
-              {normalizeCountryCode(values.country_code) || '+?'}
+            <span className="input-group-text bg-light tabular-nums">
+              {normalizeCountryCode(values.country_code) || '+'}
             </span>
             <input
               id="leadPhone"
               type="text"
               inputMode="tel"
-              className={`form-control ${errors.phone ? 'is-invalid' : ''}`}
-              placeholder="e.g., 9876543210"
+              className={`form-control tabular-nums ${errors.phone ? 'is-invalid' : ''}`}
+              placeholder="9876543210"
               value={values.phone}
               onChange={(e) => handleChange('phone', e.target.value)}
               maxLength={30}
@@ -169,11 +167,11 @@ export default function LeadForm({
             />
             {errors.phone && <div className="invalid-feedback">{errors.phone}</div>}
           </div>
-          <div className="form-text">Stored as text (6–15 digits). Duplicate country code + phone combinations are blocked.</div>
+          <div className="form-text">6 to 15 digits. Duplicate country code + phone combinations are rejected.</div>
         </div>
 
         <div className="col-12">
-          <label htmlFor="leadStatus" className="form-label fw-semibold">
+          <label htmlFor="leadStatus" className="form-label">
             Status <span className="text-danger">*</span>
           </label>
           <select
@@ -183,10 +181,10 @@ export default function LeadForm({
             onChange={(e) => handleChange('status_id', e.target.value)}
             required
           >
-            <option value="">-- Select Status --</option>
+            <option value="">Select status</option>
             {statuses.map((st) => (
               <option key={st.id} value={String(st.id)}>
-                {st.name}{Number(st.is_active) === 0 ? ' (Inactive — Current)' : ''}
+                {st.name}{Number(st.is_active) === 0 ? ' (Inactive)' : ''}
               </option>
             ))}
           </select>
@@ -200,11 +198,10 @@ export default function LeadForm({
             Cancel
           </button>
         )}
-        <button type="submit" className="btn btn-primary px-4" disabled={submitting}>
+        <button type="submit" className="btn btn-primary" disabled={submitting}>
           {submitting && (
             <span className="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true" />
           )}
-          <i className="bi bi-check2-circle me-1" />
           {submitLabel}
         </button>
       </div>

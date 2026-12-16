@@ -41,17 +41,16 @@ export default function LeadFormPage() {
         if (isEdit && leadRes) {
           const lead = leadRes.data?.data?.lead;
           if (!lead) {
-            setLoadError('Lead record not found.');
+            setLoadError('Lead not found.');
             return;
           }
 
-          // Preserve lead's current status in dropdown if it was deactivated later
           if (lead.status_id && !availableStatuses.some((s) => Number(s.id) === Number(lead.status_id))) {
             availableStatuses = [
               ...availableStatuses,
               {
                 id: lead.status_id,
-                name: lead.status_name || 'Current Status',
+                name: lead.status_name || 'Current status',
                 is_active: 0,
               },
             ];
@@ -68,8 +67,7 @@ export default function LeadFormPage() {
         setStatuses(availableStatuses);
       } catch (err) {
         if (!active) return;
-        const parsed = extractApiError(err, 'Failed to load form data.');
-        setLoadError(parsed.message);
+        setLoadError(extractApiError(err, 'Failed to load form data.').message);
       } finally {
         if (active) setLoading(false);
       }
@@ -90,13 +88,13 @@ export default function LeadFormPage() {
       if (isEdit) {
         await axiosClient.put(`/leads/${id}`, payload);
         navigate(`/leads/${id}`, {
-          state: { flash: { type: 'success', message: 'Lead updated successfully.' } },
+          state: { flash: { type: 'success', message: 'Lead updated.' } },
         });
       } else {
         const res = await axiosClient.post('/leads', payload);
         const createdId = res.data?.data?.lead?.id;
         navigate(createdId ? `/leads/${createdId}` : '/leads', {
-          state: { flash: { type: 'success', message: 'Lead created successfully.' } },
+          state: { flash: { type: 'success', message: 'Lead created.' } },
         });
       }
     } catch (err) {
@@ -119,46 +117,41 @@ export default function LeadFormPage() {
               </li>
               {isEdit && (
                 <li className="breadcrumb-item">
-                  <Link to={`/leads/${id}`}>Lead #{id}</Link>
+                  <Link to={`/leads/${id}`}>#{id}</Link>
                 </li>
               )}
-              <li className="breadcrumb-item active">{isEdit ? 'Edit Lead' : 'Add Lead'}</li>
+              <li className="breadcrumb-item active">{isEdit ? 'Edit' : 'New'}</li>
             </ol>
           </nav>
-          <h3 className="fw-bold mb-0">{isEdit ? `Edit Lead #${id}` : 'Add New Lead'}</h3>
+          <h4 className="mb-0">{isEdit ? `Edit lead #${id}` : 'Add lead'}</h4>
         </div>
         <Link to={isEdit ? `/leads/${id}` : '/leads'} className="btn btn-outline-secondary btn-sm">
-          <i className="bi bi-arrow-left me-1" />
           Back
         </Link>
       </div>
 
       {loading ? (
-        <div className="card border-0 shadow-sm">
+        <div className="card">
           <div className="card-body text-center py-5">
-            <div className="spinner-border text-primary" role="status" />
-            <p className="text-muted small mt-2 mb-0">Loading form...</p>
+            <div className="spinner-border spinner-border-sm text-secondary" role="status" />
+            <p className="text-muted small mt-2 mb-0">Loading</p>
           </div>
         </div>
       ) : loadError ? (
-        <div className="card border-0 shadow-sm">
+        <div className="card">
           <div className="card-body text-center py-5">
-            <i className="bi bi-shield-exclamation text-danger fs-1 d-block mb-2" />
-            <h5 className="fw-semibold">{loadError}</h5>
-            <Link to="/leads" className="btn btn-primary btn-sm mt-3">
-              Return to Leads
+            <p className="text-danger mb-3">{loadError}</p>
+            <Link to="/leads" className="btn btn-primary btn-sm">
+              Back to leads
             </Link>
           </div>
         </div>
       ) : (
         <div className="row justify-content-center">
-          <div className="col-12 col-lg-8">
-            <div className="card border-0 shadow-sm">
-              <div className="card-header bg-white py-3 fw-semibold">
-                <i className={`bi ${isEdit ? 'bi-pencil-square' : 'bi-person-plus'} me-2 text-primary`} />
-                Lead Information
-              </div>
-              <div className="card-body p-4">
+          <div className="col-12 col-lg-7">
+            <div className="card">
+              <div className="card-header">Lead details</div>
+              <div className="card-body">
                 <AlertMessage
                   type="danger"
                   message={alertError}
@@ -169,7 +162,7 @@ export default function LeadFormPage() {
                   statuses={statuses}
                   backendErrors={backendErrors}
                   submitting={submitting}
-                  submitLabel={isEdit ? 'Update Lead' : 'Create Lead'}
+                  submitLabel={isEdit ? 'Save changes' : 'Create lead'}
                   onSubmit={handleSubmit}
                   onCancel={() => navigate(isEdit ? `/leads/${id}` : '/leads')}
                 />

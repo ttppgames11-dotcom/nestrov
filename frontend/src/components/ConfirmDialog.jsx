@@ -1,6 +1,6 @@
 export default function ConfirmDialog({
   open,
-  title = 'Confirm Action',
+  title = 'Confirm action',
   message = 'Are you sure you want to continue?',
   confirmLabel = 'Confirm',
   cancelLabel = 'Cancel',
@@ -16,9 +16,9 @@ export default function ConfirmDialog({
       <div className="modal-backdrop fade show" />
       <div className="modal fade show d-block" tabIndex="-1" role="dialog" aria-modal="true">
         <div className="modal-dialog modal-dialog-centered">
-          <div className="modal-content border-0 shadow-lg">
+          <div className="modal-content">
             <div className="modal-header">
-              <h5 className="modal-title fw-semibold">{title}</h5>
+              <h5 className="modal-title fs-6 fw-semibold">{title}</h5>
               <button
                 type="button"
                 className="btn-close"
@@ -30,7 +30,7 @@ export default function ConfirmDialog({
             <div className="modal-body">
               <p className="mb-0 text-secondary">{message}</p>
             </div>
-            <div className="modal-footer bg-light">
+            <div className="modal-footer">
               <button
                 type="button"
                 className="btn btn-outline-secondary"

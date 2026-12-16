@@ -6,8 +6,18 @@ import StatusBadge from '../components/StatusBadge';
 import { useAuth } from '../context/AuthContext';
 import { formatDate, formatDateTime, getFollowUpBadge } from '../utils/formatters';
 
+const SEGMENT_COLORS = {
+  primary: '#2563eb',
+  info: '#0284c7',
+  warning: '#d97706',
+  secondary: '#64748b',
+  success: '#15803d',
+  danger: '#dc2626',
+  dark: '#334155',
+};
+
 export default function DashboardPage() {
-  const { user, isAdmin } = useAuth();
+  const { isAdmin } = useAuth();
   const [dashboard, setDashboard] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -19,7 +29,7 @@ export default function DashboardPage() {
       const res = await axiosClient.get('/dashboard');
       setDashboard(res.data?.data || null);
     } catch (err) {
-      setError(extractApiError(err, 'Failed to load dashboard summary.').message);
+      setError(extractApiError(err, 'Failed to load dashboard.').message);
     } finally {
       setLoading(false);
     }
@@ -32,31 +42,31 @@ export default function DashboardPage() {
   if (loading) {
     return (
       <div className="text-center py-5">
-        <div className="spinner-border text-primary" role="status" />
-        <p className="text-muted small mt-2">Loading dashboard...</p>
+        <div className="spinner-border spinner-border-sm text-secondary" role="status" />
+        <p className="text-muted small mt-2 mb-0">Loading dashboard</p>
       </div>
     );
   }
 
+  const totalLeads = dashboard?.total_leads ?? 0;
+  const followUpCount = dashboard?.upcoming_follow_ups?.length ?? 0;
+  const statusCounts = dashboard?.status_counts ?? [];
+
   return (
     <div>
-      <div className="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-2 mb-4">
+      <div className="d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-2 mb-4">
         <div>
-          <h3 className="fw-bold mb-1">Welcome back, {user?.name}</h3>
-          <p className="text-muted mb-0 small">
-            {isAdmin
-              ? 'Viewing organization-wide pipeline metrics across all users.'
-              : 'Viewing metrics for leads created by your account.'}
+          <h4 className="mb-1">Dashboard</h4>
+          <p className="text-muted small mb-0">
+            {isAdmin ? 'Organization overview' : 'My leads overview'}
           </p>
         </div>
         <div className="d-flex gap-2">
-          <Link to="/leads/new" className="btn btn-primary">
-            <i className="bi bi-plus-lg me-1" />
-            Add Lead
-          </Link>
           <Link to="/leads" className="btn btn-outline-secondary">
-            <i className="bi bi-list-ul me-1" />
-            View Leads
+            View leads
+          </Link>
+          <Link to="/leads/new" className="btn btn-primary">
+            Add lead
           </Link>
         </div>
       </div>
@@ -65,108 +75,71 @@ export default function DashboardPage() {
 
       {dashboard && (
         <>
-          {/* Summary KPI Cards */}
-          <div className="row g-3 mb-4">
-            <div className="col-12 col-sm-6 col-xl-3">
-              <Link to="/leads" className="text-decoration-none">
-                <div className="card kpi-card kpi-card-clickable shadow-sm h-100 bg-primary text-white">
-                  <div className="card-body">
-                    <div className="d-flex justify-content-between align-items-start">
-                      <div>
-                        <div className="small text-white-50 fw-semibold text-uppercase">
-                          {isAdmin ? 'Total Leads' : 'My Total Leads'}
-                        </div>
-                        <div className="display-6 fw-bold mt-1">{dashboard.total_leads}</div>
-                      </div>
-                      <div className="bg-white bg-opacity-25 rounded-3 p-2">
-                        <i className="bi bi-people-fill fs-4" />
-                      </div>
-                    </div>
-                  </div>
+          {/* Summary strip + status breakdown */}
+          <div className="card mb-4">
+            <div className="card-body">
+              <div className="row g-4 align-items-center">
+                <div className="col-6 col-md-2 border-md-end">
+                  <div className="text-muted small mb-1">Total leads</div>
+                  <div className="fs-3 fw-semibold tabular-nums lh-1">{totalLeads}</div>
                 </div>
-              </Link>
-            </div>
-
-            <div className="col-12 col-sm-6 col-xl-3">
-              <div className="card kpi-card shadow-sm h-100">
-                <div className="card-body">
-                  <div className="d-flex justify-content-between align-items-start">
-                    <div>
-                      <div className="small text-muted fw-semibold text-uppercase">Upcoming Follow-ups</div>
-                      <div className="display-6 fw-bold mt-1 text-dark">
-                        {dashboard.upcoming_follow_ups?.length || 0}
-                      </div>
-                    </div>
-                    <div className="bg-info bg-opacity-10 text-info rounded-3 p-2">
-                      <i className="bi bi-calendar-event fs-4" />
-                    </div>
-                  </div>
+                <div className="col-6 col-md-2 border-md-end">
+                  <div className="text-muted small mb-1">Follow-ups</div>
+                  <div className="fs-3 fw-semibold tabular-nums lh-1">{followUpCount}</div>
                 </div>
-              </div>
-            </div>
+                <div className="col-12 col-md-8">
+                  <div className="d-flex justify-content-between align-items-center mb-2">
+                    <span className="small text-secondary fw-medium">Leads by status</span>
+                    <span className="small text-muted tabular-nums">
+                      {statusCounts.length} {statusCounts.length === 1 ? 'status' : 'statuses'}
+                    </span>
+                  </div>
 
-            {dashboard.status_counts?.slice(0, 6).map((st) => (
-              <div key={st.status_id} className="col-6 col-md-4 col-xl-3">
-                <Link to={`/leads?status_id=${st.status_id}`} className="text-decoration-none">
-                  <div className="card kpi-card kpi-card-clickable shadow-sm h-100">
-                    <div className="card-body">
-                      <div className="d-flex justify-content-between align-items-center mb-2">
+                  <div className="pipeline-bar mb-3" role="img" aria-label="Leads distribution by status">
+                    {totalLeads > 0 &&
+                      statusCounts
+                        .filter((st) => st.count > 0)
+                        .map((st) => (
+                          <div
+                            key={st.status_id}
+                            className="pipeline-segment"
+                            style={{
+                              width: `${(st.count / totalLeads) * 100}%`,
+                              backgroundColor: SEGMENT_COLORS[st.color] || SEGMENT_COLORS.secondary,
+                            }}
+                            title={`${st.status_name}: ${st.count}`}
+                          />
+                        ))}
+                  </div>
+
+                  <div className="d-flex flex-wrap gap-3">
+                    {statusCounts.map((st) => (
+                      <Link
+                        key={st.status_id}
+                        to={`/leads?status_id=${st.status_id}`}
+                        className="text-decoration-none d-inline-flex align-items-center gap-2 text-dark small"
+                      >
                         <StatusBadge name={st.status_name} color={st.color} isActive={st.is_active} />
-                        <i className="bi bi-arrow-right text-muted small" />
-                      </div>
-                      <div className="fs-3 fw-bold text-dark">{st.count}</div>
-                      <div className="small text-muted">
-                        {dashboard.total_leads > 0
-                          ? `${Math.round((st.count / dashboard.total_leads) * 100)}% of total`
-                          : '0% of total'}
-                      </div>
-                    </div>
+                        <span className="fw-semibold tabular-nums">{st.count}</span>
+                      </Link>
+                    ))}
                   </div>
-                </Link>
+                </div>
               </div>
-            ))}
+            </div>
           </div>
 
-          {/* All Status Counts Breakdown if more than 6 statuses */}
-          {dashboard.status_counts?.length > 6 && (
-            <div className="card border-0 shadow-sm mb-4">
-              <div className="card-header bg-white fw-semibold">
-                <i className="bi bi-tags me-2 text-primary" />
-                Complete Status Breakdown
-              </div>
-              <div className="card-body d-flex flex-wrap gap-3">
-                {dashboard.status_counts.map((st) => (
-                  <Link
-                    key={st.status_id}
-                    to={`/leads?status_id=${st.status_id}`}
-                    className="text-decoration-none border rounded-3 px-3 py-2 d-flex align-items-center gap-2 bg-light"
-                  >
-                    <StatusBadge name={st.status_name} color={st.color} isActive={st.is_active} />
-                    <span className="fw-bold text-dark">{st.count}</span>
-                  </Link>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {/* Upcoming Follow-ups & Recent Leads */}
           <div className="row g-4">
-            <div className="col-12 col-xl-6">
-              <div className="card border-0 shadow-sm h-100">
-                <div className="card-header bg-white py-3 d-flex justify-content-between align-items-center">
-                  <h6 className="mb-0 fw-bold">
-                    <i className="bi bi-calendar2-check me-2 text-primary" />
-                    Upcoming Follow-ups
-                  </h6>
-                  <span className="badge text-bg-light text-secondary">
-                    {dashboard.upcoming_follow_ups?.length || 0} scheduled
-                  </span>
+            <div className="col-12 col-lg-5">
+              <div className="card h-100">
+                <div className="card-header d-flex justify-content-between align-items-center">
+                  <span>Upcoming follow-ups</span>
+                  <span className="small text-muted tabular-nums">{followUpCount}</span>
                 </div>
                 <div className="card-body p-0">
-                  {!dashboard.upcoming_follow_ups || dashboard.upcoming_follow_ups.length === 0 ? (
-                    <div className="text-center py-5 px-3 text-muted">
-                      <i className="bi bi-calendar-x fs-2 d-block mb-2" />
-                      <p className="mb-0 small">No upcoming follow-ups scheduled.</p>
+                  {followUpCount === 0 ? (
+                    <div className="text-center py-5 px-3 text-muted small">
+                      No upcoming follow-ups scheduled.
                     </div>
                   ) : (
                     <div className="list-group list-group-flush">
@@ -176,28 +149,28 @@ export default function DashboardPage() {
                           <Link
                             key={item.id}
                             to={`/leads/${item.lead_id}`}
-                            className="list-group-item list-group-item-action py-3"
+                            className="list-group-item list-group-item-action px-3 py-3"
                           >
                             <div className="d-flex justify-content-between align-items-start gap-2">
-                              <div>
-                                <div className="fw-semibold text-dark">{item.lead_name}</div>
-                                <div className="small text-muted">
+                              <div className="min-w-0">
+                                <div className="fw-medium text-dark">{item.lead_name}</div>
+                                <div className="small text-muted tabular-nums">
                                   {item.country_code} {item.phone}
-                                  {isAdmin && item.owner_name ? ` • Owner: ${item.owner_name}` : ''}
+                                  {isAdmin && item.owner_name ? ` · ${item.owner_name}` : ''}
                                 </div>
-                                <div className="small text-secondary mt-1 text-truncate" style={{ maxWidth: '380px' }}>
+                                <div className="small text-secondary mt-1 text-truncate">
                                   {item.message}
                                 </div>
                               </div>
                               <div className="text-end flex-shrink-0">
+                                <div className="small fw-medium tabular-nums text-dark">
+                                  {formatDate(item.next_interaction_date)}
+                                </div>
                                 {dateBadge && (
-                                  <span className={`badge text-bg-${dateBadge.variant} mb-1 d-block`}>
+                                  <span className={`small ${dateBadge.variant === 'danger' ? 'text-danger fw-medium' : 'text-muted'}`}>
                                     {dateBadge.label}
                                   </span>
                                 )}
-                                <small className="text-muted fw-medium">
-                                  {formatDate(item.next_interaction_date)}
-                                </small>
                               </div>
                             </div>
                           </Link>
@@ -209,34 +182,30 @@ export default function DashboardPage() {
               </div>
             </div>
 
-            <div className="col-12 col-xl-6">
-              <div className="card border-0 shadow-sm h-100">
-                <div className="card-header bg-white py-3 d-flex justify-content-between align-items-center">
-                  <h6 className="mb-0 fw-bold">
-                    <i className="bi bi-clock-history me-2 text-primary" />
-                    Recently Added / Updated Leads
-                  </h6>
-                  <Link to="/leads" className="btn btn-sm btn-link text-decoration-none p-0">
+            <div className="col-12 col-lg-7">
+              <div className="card h-100">
+                <div className="card-header d-flex justify-content-between align-items-center">
+                  <span>Recent leads</span>
+                  <Link to="/leads" className="small text-decoration-none">
                     View all
                   </Link>
                 </div>
                 <div className="card-body p-0">
                   {!dashboard.recent_leads || dashboard.recent_leads.length === 0 ? (
-                    <div className="text-center py-5 px-3 text-muted">
-                      <i className="bi bi-inbox fs-2 d-block mb-2" />
-                      <p className="mb-2 small">No leads yet.</p>
+                    <div className="text-center py-5 px-3">
+                      <p className="text-muted small mb-2">No leads recorded yet.</p>
                       <Link to="/leads/new" className="btn btn-sm btn-primary">
-                        Create your first lead
+                        Add lead
                       </Link>
                     </div>
                   ) : (
                     <div className="table-responsive">
                       <table className="table table-hover align-middle mb-0">
-                        <thead className="table-light">
+                        <thead>
                           <tr>
                             <th>Lead</th>
                             <th>Status</th>
-                            {isAdmin && <th>Creator</th>}
+                            {isAdmin && <th>Created by</th>}
                             <th>Updated</th>
                           </tr>
                         </thead>
@@ -244,10 +213,10 @@ export default function DashboardPage() {
                           {dashboard.recent_leads.map((lead) => (
                             <tr key={lead.id}>
                               <td>
-                                <Link to={`/leads/${lead.id}`} className="fw-semibold text-decoration-none">
+                                <Link to={`/leads/${lead.id}`} className="fw-medium text-decoration-none">
                                   {lead.name}
                                 </Link>
-                                <div className="small text-muted">
+                                <div className="small text-muted tabular-nums">
                                   {lead.country_code} {lead.phone}
                                 </div>
                               </td>
@@ -258,8 +227,8 @@ export default function DashboardPage() {
                                   isActive={lead.status_is_active}
                                 />
                               </td>
-                              {isAdmin && <td className="small text-muted">{lead.creator_name}</td>}
-                              <td className="small text-muted">{formatDateTime(lead.updated_at)}</td>
+                              {isAdmin && <td className="small text-secondary">{lead.creator_name}</td>}
+                              <td className="small text-muted tabular-nums">{formatDateTime(lead.updated_at)}</td>
                             </tr>
                           ))}
                         </tbody>

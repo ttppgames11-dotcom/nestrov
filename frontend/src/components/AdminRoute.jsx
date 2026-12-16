@@ -6,16 +6,14 @@ export default function AdminRoute() {
 
   if (!isAdmin) {
     return (
-      <div className="card border-0 shadow-sm mt-4">
-        <div className="card-body text-center py-5">
-          <i className="bi bi-shield-lock text-danger fs-1 d-block mb-3" />
-          <h4 className="fw-bold">403 — Access Denied</h4>
-          <p className="text-muted mb-4">
-            This section is restricted to Administrators only. Your current role does not have permission to view it.
+      <div className="card mt-3">
+        <div className="card-body py-5 text-center">
+          <h5 className="mb-2">Access restricted</h5>
+          <p className="text-muted mb-3">
+            Administrator permissions are required to view this page.
           </p>
-          <Link to="/dashboard" className="btn btn-primary">
-            <i className="bi bi-arrow-left me-1" />
-            Return to Dashboard
+          <Link to="/dashboard" className="btn btn-primary btn-sm">
+            Back to dashboard
           </Link>
         </div>
       </div>
