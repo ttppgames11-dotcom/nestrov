@@ -19,8 +19,9 @@ $routes->group('api', ['namespace' => 'App\Controllers\Api'], static function (R
         $routes->post('auth/logout', 'AuthController::logout');
         $routes->put('auth/password', 'AuthController::changePassword');
 
-        // Dashboard
+        // Dashboard & Follow-up Queue
         $routes->get('dashboard', 'DashboardController::index');
+        $routes->get('follow-ups', 'FollowUpController::index');
 
         // Lead statuses (read available to all authenticated users)
         $routes->get('statuses', 'StatusController::index');
@@ -33,16 +34,17 @@ $routes->group('api', ['namespace' => 'App\Controllers\Api'], static function (R
             $routes->delete('(:num)', 'StatusController::delete/$1');
         });
 
-        // Admin-only lead import/export (must be registered before numeric (:num) routes)
+        // Admin-only lead import/export (registered before numeric (:num) routes)
         $routes->group('leads', ['filter' => 'admin'], static function (RouteCollection $routes) {
             $routes->post('import', 'LeadController::import');
             $routes->get('export', 'LeadController::export');
             $routes->get('import-template', 'LeadController::importTemplate');
         });
 
-        // Lead CRUD & follow-up updates (RBAC + ownership enforced in controller)
+        // Lead CRUD, bulk actions & follow-up updates (RBAC + ownership enforced in controller)
         $routes->get('leads', 'LeadController::index');
         $routes->post('leads', 'LeadController::create');
+        $routes->post('leads/bulk', 'LeadController::bulk');
         $routes->get('leads/(:num)', 'LeadController::show/$1');
         $routes->put('leads/(:num)', 'LeadController::update/$1');
         $routes->patch('leads/(:num)/status', 'LeadController::updateStatus/$1');

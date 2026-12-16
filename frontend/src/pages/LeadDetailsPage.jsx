@@ -1,10 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import axiosClient, { extractApiError } from '../api/axiosClient';
+import ActivityTypeBadge from '../components/ActivityTypeBadge';
 import AlertMessage from '../components/AlertMessage';
 import ConfirmDialog from '../components/ConfirmDialog';
+import PriorityTag from '../components/PriorityTag';
 import StatusBadge from '../components/StatusBadge';
-import { formatDate, formatDateTime, getFollowUpBadge } from '../utils/formatters';
+import { ACTIVITY_FILTER_TABS, ACTIVITY_TYPES } from '../constants/countryCodes';
+import { formatCurrency, formatDate, formatDateTime, getFollowUpBadge } from '../utils/formatters';
 
 function addDaysYmd(days) {
   const d = new Date();
@@ -28,11 +31,16 @@ export default function LeadDetailsPage() {
   const [loadError, setLoadError] = useState('');
   const [flash, setFlash] = useState(() => location.state?.flash || null);
 
+  // Composer state
+  const [activityType, setActivityType] = useState('call');
   const [statusId, setStatusId] = useState('');
   const [message, setMessage] = useState('');
   const [nextDate, setNextDate] = useState('');
   const [formErrors, setFormErrors] = useState({});
   const [submittingUpdate, setSubmittingUpdate] = useState(false);
+
+  // Timeline filter state
+  const [activityFilter, setActivityFilter] = useState('');
 
   const [changingStage, setChangingStage] = useState(false);
   const [copiedPhone, setCopiedPhone] = useState(false);
@@ -97,11 +105,13 @@ export default function LeadDetailsPage() {
         status_id: Number(targetStatusId),
       });
       const updated = res.data?.data?.lead;
+      const updatedHistory = res.data?.data?.updates;
       if (updated) {
         setLead(updated);
         setStatusId(String(updated.status_id));
         setFlash({ type: 'success', message: `Stage updated to ${updated.status_name}.` });
       }
+      if (updatedHistory) setUpdates(updatedHistory);
     } catch (err) {
       setFlash({ type: 'danger', message: extractApiError(err, 'Failed to change stage.').message });
     } finally {
@@ -137,6 +147,7 @@ export default function LeadDetailsPage() {
 
     try {
       const res = await axiosClient.post(`/leads/${id}/updates`, {
+        activity_type: activityType,
         status_id: Number(statusId),
         message: message.trim(),
         next_interaction_date: nextDate || null,
@@ -149,9 +160,9 @@ export default function LeadDetailsPage() {
 
       setMessage('');
       setNextDate('');
-      setFlash({ type: 'success', message: 'Follow-up update saved.' });
+      setFlash({ type: 'success', message: 'Activity logged.' });
     } catch (err) {
-      const parsed = extractApiError(err, 'Failed to save follow-up update.');
+      const parsed = extractApiError(err, 'Failed to save activity.');
       setFormErrors(parsed.errors);
       setFlash({ type: 'danger', message: parsed.message });
     } finally {
@@ -204,6 +215,9 @@ export default function LeadDetailsPage() {
   const currentStageIndex = activeStages.findIndex((s) => Number(s.id) === Number(lead.status_id));
   const latestScheduled = updates.find((u) => Boolean(u.next_interaction_date));
   const nextFollowUpBadge = latestScheduled ? getFollowUpBadge(latestScheduled.next_interaction_date) : null;
+  const visibleUpdates = activityFilter
+    ? updates.filter((u) => (u.activity_type || 'note') === activityFilter)
+    : updates;
 
   return (
     <div>
@@ -218,14 +232,24 @@ export default function LeadDetailsPage() {
               <li className="breadcrumb-item active tabular-nums">#{lead.id}</li>
             </ol>
           </nav>
-          <div className="d-flex align-items-center gap-3 flex-wrap">
-            <h4 className="mb-0">{lead.name}</h4>
+          <div className="d-flex align-items-center gap-2 flex-wrap">
+            <h4 className="mb-0 me-1">{lead.name}</h4>
             <StatusBadge
               name={lead.status_name}
               color={lead.status_color}
               isActive={lead.status_is_active}
             />
+            <PriorityTag priority={lead.priority} />
+            {lead.deal_value !== null && lead.deal_value !== undefined && (
+              <span className="status-tag tabular-nums">{formatCurrency(lead.deal_value)}</span>
+            )}
           </div>
+          {(lead.job_title || lead.company) && (
+            <div className="small text-secondary mt-1">
+              {[lead.job_title, lead.company].filter(Boolean).join(' at ')}
+              {lead.city ? ` · ${lead.city}` : ''}
+            </div>
+          )}
         </div>
 
         <div className="d-flex flex-wrap gap-2">
@@ -255,7 +279,7 @@ export default function LeadDetailsPage() {
           <div className="card-body py-3">
             <div className="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-2 mb-2">
               <span className="small fw-medium text-secondary">Pipeline stage</span>
-              <span className="small text-muted">Click a stage to move this lead</span>
+              <span className="small text-muted">Click any stage to transition lead and record change</span>
             </div>
             <div className="stage-stepper">
               {activeStages.map((st, idx) => {
@@ -289,7 +313,7 @@ export default function LeadDetailsPage() {
       <div className="row g-4">
         <div className="col-12 col-lg-4">
           <div className="card mb-4">
-            <div className="card-header">Contact &amp; record</div>
+            <div className="card-header">Contact &amp; deal details</div>
             <div className="card-body">
               <div className="mb-3 pb-3 border-bottom">
                 <div className="small text-muted mb-1">Phone number</div>
@@ -331,8 +355,26 @@ export default function LeadDetailsPage() {
                 <dt className="col-5 text-muted fw-normal">Lead ID</dt>
                 <dd className="col-7 tabular-nums">#{lead.id}</dd>
 
-                <dt className="col-5 text-muted fw-normal">Country code</dt>
-                <dd className="col-7 tabular-nums">{lead.country_code}</dd>
+                <dt className="col-5 text-muted fw-normal">Email</dt>
+                <dd className="col-7 text-break">{lead.email || '—'}</dd>
+
+                <dt className="col-5 text-muted fw-normal">Company</dt>
+                <dd className="col-7">{lead.company || '—'}</dd>
+
+                <dt className="col-5 text-muted fw-normal">Job title</dt>
+                <dd className="col-7">{lead.job_title || '—'}</dd>
+
+                <dt className="col-5 text-muted fw-normal">City</dt>
+                <dd className="col-7">{lead.city || '—'}</dd>
+
+                <dt className="col-5 text-muted fw-normal">Source</dt>
+                <dd className="col-7">{lead.source || '—'}</dd>
+
+                <dt className="col-5 text-muted fw-normal">Deal value</dt>
+                <dd className="col-7 tabular-nums fw-medium">{formatCurrency(lead.deal_value)}</dd>
+
+                <dt className="col-5 text-muted fw-normal">Priority</dt>
+                <dd className="col-7"><PriorityTag priority={lead.priority} /></dd>
 
                 <dt className="col-5 text-muted fw-normal">Owner</dt>
                 <dd className="col-7">
@@ -346,6 +388,15 @@ export default function LeadDetailsPage() {
                 <dt className="col-5 text-muted fw-normal">Updated</dt>
                 <dd className="col-7 text-muted tabular-nums mb-0">{formatDateTime(lead.updated_at)}</dd>
               </dl>
+
+              {lead.notes && (
+                <div className="mt-3 pt-3 border-top">
+                  <div className="small text-muted mb-1">Background notes</div>
+                  <div className="small text-dark" style={{ whiteSpace: 'pre-wrap' }}>
+                    {lead.notes}
+                  </div>
+                </div>
+              )}
             </div>
           </div>
         </div>
@@ -353,11 +404,29 @@ export default function LeadDetailsPage() {
         <div className="col-12 col-lg-8">
           {/* Activity Composer */}
           <div className="card mb-4">
-            <div className="card-header">Log call or follow-up</div>
+            <div className="card-header">Log activity or follow-up</div>
             <div className="card-body">
               <form onSubmit={handleAddUpdate} noValidate>
                 <div className="row g-3 mb-3">
-                  <div className="col-12 col-md-5">
+                  <div className="col-6 col-md-3">
+                    <label htmlFor="updateActivityType" className="form-label">
+                      Activity type
+                    </label>
+                    <select
+                      id="updateActivityType"
+                      className="form-select"
+                      value={activityType}
+                      onChange={(e) => setActivityType(e.target.value)}
+                    >
+                      {ACTIVITY_TYPES.map((t) => (
+                        <option key={t.value} value={t.value}>
+                          {t.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="col-6 col-md-4">
                     <label htmlFor="updateStatus" className="form-label">
                       Stage <span className="text-danger">*</span>
                     </label>
@@ -381,10 +450,10 @@ export default function LeadDetailsPage() {
                     {formErrors.status_id && <div className="invalid-feedback">{formErrors.status_id}</div>}
                   </div>
 
-                  <div className="col-12 col-md-7">
+                  <div className="col-12 col-md-5">
                     <div className="d-flex justify-content-between align-items-center mb-1">
                       <label htmlFor="nextInteractionDate" className="form-label mb-0">
-                        Next follow-up date <span className="text-muted fw-normal">(Optional)</span>
+                        Next follow-up <span className="text-muted fw-normal">(Optional)</span>
                       </label>
                       <div className="d-flex gap-1">
                         <button
@@ -392,7 +461,7 @@ export default function LeadDetailsPage() {
                           className="btn btn-outline-secondary btn-sm py-0 px-2"
                           onClick={() => setNextDate(addDaysYmd(1))}
                         >
-                          Tomorrow
+                          +1d
                         </button>
                         <button
                           type="button"
@@ -436,7 +505,7 @@ export default function LeadDetailsPage() {
                     id="updateMessage"
                     rows={3}
                     className={`form-control ${formErrors.message ? 'is-invalid' : ''}`}
-                    placeholder="Call summary, discussion notes, or next steps"
+                    placeholder="Call summary, email reply, or meeting outcome"
                     value={message}
                     onChange={(e) => {
                       setMessage(e.target.value);
@@ -462,20 +531,34 @@ export default function LeadDetailsPage() {
 
           {/* Immutable Follow-up Timeline */}
           <div className="card">
-            <div className="card-header d-flex justify-content-between align-items-center">
-              <span>Activity timeline</span>
-              <span className="small text-muted tabular-nums">
-                {updates.length} {updates.length === 1 ? 'entry' : 'entries'}
-              </span>
+            <div className="card-header d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2">
+              <div className="d-flex align-items-center gap-2">
+                <span>Activity timeline</span>
+                <span className="small text-muted tabular-nums">({visibleUpdates.length})</span>
+              </div>
+              <div className="d-flex flex-wrap gap-1">
+                {ACTIVITY_FILTER_TABS.map((tab) => (
+                  <button
+                    key={tab.value || 'all'}
+                    type="button"
+                    className={`btn btn-sm ${
+                      activityFilter === tab.value ? 'btn-primary' : 'btn-outline-secondary'
+                    }`}
+                    onClick={() => setActivityFilter(tab.value)}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
+              </div>
             </div>
             <div className="card-body">
-              {updates.length === 0 ? (
+              {visibleUpdates.length === 0 ? (
                 <div className="text-center py-4 text-muted small">
-                  No updates logged yet.
+                  No activity entries matching this filter.
                 </div>
               ) : (
                 <div className="timeline-list">
-                  {updates.map((upd) => {
+                  {visibleUpdates.map((upd) => {
                     const nextBadge = getFollowUpBadge(upd.next_interaction_date);
                     return (
                       <div key={upd.id} className="timeline-item">
@@ -483,6 +566,7 @@ export default function LeadDetailsPage() {
                         <div className="border rounded-2 p-3 bg-white">
                           <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
                             <div className="d-flex align-items-center gap-2 flex-wrap">
+                              <ActivityTypeBadge type={upd.activity_type} />
                               <StatusBadge name={upd.status_name} color={upd.status_color} />
                               <span className="small text-secondary">
                                 {upd.updated_by_name || 'User'}

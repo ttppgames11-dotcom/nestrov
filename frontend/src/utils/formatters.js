@@ -29,6 +29,18 @@ export function formatDate(value) {
   return String(value);
 }
 
+export function formatCurrency(value, fallback = '—') {
+  if (value === null || value === undefined || value === '') return fallback;
+  const num = Number(value);
+  if (Number.isNaN(num)) return fallback;
+
+  return new Intl.NumberFormat('en-US', {
+    style: 'currency',
+    currency: 'USD',
+    maximumFractionDigits: 0,
+  }).format(num);
+}
+
 export function getFollowUpBadge(dateStr) {
   if (!dateStr) return null;
   const today = new Date();
@@ -38,7 +50,7 @@ export function getFollowUpBadge(dateStr) {
     return { label: 'Today', variant: 'danger' };
   }
   if (dateStr < todayStr) {
-    return { label: 'Overdue', variant: 'warning' };
+    return { label: 'Overdue', variant: 'danger' };
   }
   return { label: 'Upcoming', variant: 'info' };
 }

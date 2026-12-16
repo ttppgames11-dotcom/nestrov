@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import axiosClient, { extractApiError } from '../api/axiosClient';
+import { ACTIVITY_TYPES } from '../constants/countryCodes';
 import AlertMessage from './AlertMessage';
 
 function addDaysYmd(days) {
@@ -12,6 +13,7 @@ function addDaysYmd(days) {
 }
 
 export default function QuickFollowUpModal({ lead, statuses = [], onClose, onSaved }) {
+  const [activityType, setActivityType] = useState('call');
   const [statusId, setStatusId] = useState('');
   const [message, setMessage] = useState('');
   const [nextDate, setNextDate] = useState('');
@@ -21,6 +23,7 @@ export default function QuickFollowUpModal({ lead, statuses = [], onClose, onSav
 
   useEffect(() => {
     if (lead) {
+      setActivityType('call');
       setStatusId(String(lead.status_id || ''));
       setMessage('');
       setNextDate('');
@@ -52,6 +55,7 @@ export default function QuickFollowUpModal({ lead, statuses = [], onClose, onSav
 
     try {
       const res = await axiosClient.post(`/leads/${lead.id}/updates`, {
+        activity_type: activityType,
         status_id: Number(statusId),
         message: message.trim(),
         next_interaction_date: nextDate || null,
@@ -75,9 +79,9 @@ export default function QuickFollowUpModal({ lead, statuses = [], onClose, onSav
           <div className="modal-content">
             <div className="modal-header">
               <div>
-                <h5 className="modal-title fs-6 fw-semibold mb-0">Log follow-up</h5>
+                <h5 className="modal-title fs-6 fw-semibold mb-0">Log activity &amp; follow-up</h5>
                 <div className="small text-muted tabular-nums">
-                  {lead.name} · {lead.country_code} {lead.phone}
+                  {lead.name}{lead.company ? ` (${lead.company})` : ''} · {lead.country_code} {lead.phone}
                 </div>
               </div>
               <button type="button" className="btn-close" disabled={submitting} onClick={onClose} />
@@ -87,38 +91,58 @@ export default function QuickFollowUpModal({ lead, statuses = [], onClose, onSav
               <div className="modal-body">
                 <AlertMessage type="danger" message={alertError} onClose={() => setAlertError('')} />
 
-                <div className="mb-3">
-                  <label htmlFor="quickStatus" className="form-label">
-                    Status <span className="text-danger">*</span>
-                  </label>
-                  <select
-                    id="quickStatus"
-                    className={`form-select ${errors.status_id ? 'is-invalid' : ''}`}
-                    value={statusId}
-                    onChange={(e) => {
-                      setStatusId(e.target.value);
-                      if (errors.status_id) setErrors((p) => ({ ...p, status_id: '' }));
-                    }}
-                  >
-                    <option value="">Select status</option>
-                    {selectableStatuses.map((st) => (
-                      <option key={st.id} value={String(st.id)}>
-                        {st.name}{Number(st.is_active) === 0 ? ' (Inactive)' : ''}
-                      </option>
-                    ))}
-                  </select>
-                  {errors.status_id && <div className="invalid-feedback">{errors.status_id}</div>}
+                <div className="row g-3 mb-3">
+                  <div className="col-5">
+                    <label htmlFor="quickActivityType" className="form-label">
+                      Type
+                    </label>
+                    <select
+                      id="quickActivityType"
+                      className="form-select"
+                      value={activityType}
+                      onChange={(e) => setActivityType(e.target.value)}
+                    >
+                      {ACTIVITY_TYPES.map((t) => (
+                        <option key={t.value} value={t.value}>
+                          {t.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="col-7">
+                    <label htmlFor="quickStatus" className="form-label">
+                      Stage <span className="text-danger">*</span>
+                    </label>
+                    <select
+                      id="quickStatus"
+                      className={`form-select ${errors.status_id ? 'is-invalid' : ''}`}
+                      value={statusId}
+                      onChange={(e) => {
+                        setStatusId(e.target.value);
+                        if (errors.status_id) setErrors((p) => ({ ...p, status_id: '' }));
+                      }}
+                    >
+                      <option value="">Select status</option>
+                      {selectableStatuses.map((st) => (
+                        <option key={st.id} value={String(st.id)}>
+                          {st.name}{Number(st.is_active) === 0 ? ' (Inactive)' : ''}
+                        </option>
+                      ))}
+                    </select>
+                    {errors.status_id && <div className="invalid-feedback">{errors.status_id}</div>}
+                  </div>
                 </div>
 
                 <div className="mb-3">
                   <label htmlFor="quickMessage" className="form-label">
-                    Note <span className="text-danger">*</span>
+                    Notes <span className="text-danger">*</span>
                   </label>
                   <textarea
                     id="quickMessage"
                     rows={3}
                     className={`form-control ${errors.message ? 'is-invalid' : ''}`}
-                    placeholder="Call outcome or next action"
+                    placeholder="Call outcome or discussion notes"
                     value={message}
                     onChange={(e) => {
                       setMessage(e.target.value);
@@ -177,7 +201,7 @@ export default function QuickFollowUpModal({ lead, statuses = [], onClose, onSav
                 </button>
                 <button type="submit" className="btn btn-primary" disabled={submitting}>
                   {submitting && <span className="spinner-border spinner-border-sm me-2" />}
-                  Save follow-up
+                  Save update
                 </button>
               </div>
             </form>

@@ -4,6 +4,7 @@ import Layout from './components/Layout';
 import ProtectedRoute from './components/ProtectedRoute';
 import { AuthProvider } from './context/AuthContext';
 import DashboardPage from './pages/DashboardPage';
+import FollowUpsPage from './pages/FollowUpsPage';
 import LeadDetailsPage from './pages/LeadDetailsPage';
 import LeadFormPage from './pages/LeadFormPage';
 import LeadImportPage from './pages/LeadImportPage';
@@ -23,6 +24,7 @@ export default function App() {
             <Route element={<Layout />}>
               <Route path="/" element={<Navigate to="/dashboard" replace />} />
               <Route path="/dashboard" element={<DashboardPage />} />
+              <Route path="/follow-ups" element={<FollowUpsPage />} />
 
               <Route path="/leads" element={<LeadsListPage />} />
               <Route path="/leads/new" element={<LeadFormPage />} />

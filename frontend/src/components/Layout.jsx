@@ -1,12 +1,15 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import axiosClient from '../api/axiosClient';
 import { useAuth } from '../context/AuthContext';
 import ChangePasswordModal from './ChangePasswordModal';
 import { NavIcon } from './NavIcons';
+import StatusBadge from './StatusBadge';
 
 const ROUTE_TITLES = [
   { match: '/dashboard', label: 'Dashboard' },
-  { match: '/leads/import', label: 'Import CSV' },
+  { match: '/follow-ups', label: 'Follow-ups' },
+  { match: '/leads/import', label: 'Import leads' },
   { match: '/leads/new', label: 'New lead' },
   { match: '/leads', label: 'Leads' },
   { match: '/users', label: 'Users' },
@@ -17,11 +20,79 @@ export default function Layout() {
   const { user, isAdmin, logout } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
+  const searchInputRef = useRef(null);
+  const searchBoxRef = useRef(null);
+
   const [mobileOpen, setMobileOpen] = useState(false);
   const [passwordModalOpen, setPasswordModalOpen] = useState(false);
 
+  // Global quick search state
+  const [quickQuery, setQuickQuery] = useState('');
+  const [quickResults, setQuickResults] = useState([]);
+  const [quickSearching, setQuickSearching] = useState(false);
+  const [quickDropdownOpen, setQuickDropdownOpen] = useState(false);
+
   const currentTitle =
     ROUTE_TITLES.find((item) => location.pathname.startsWith(item.match))?.label || 'Workspace';
+
+  // Ctrl+K / Cmd+K shortcut to focus global search
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        searchInputRef.current?.focus();
+      } else if (e.key === 'Escape') {
+        setQuickDropdownOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
+  // Close quick search popover on outside click
+  useEffect(() => {
+    const onClickOutside = (e) => {
+      if (searchBoxRef.current && !searchBoxRef.current.contains(e.target)) {
+        setQuickDropdownOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', onClickOutside);
+    return () => document.removeEventListener('mousedown', onClickOutside);
+  }, []);
+
+  // Debounced live search
+  useEffect(() => {
+    const term = quickQuery.trim();
+    if (term.length < 2) {
+      setQuickResults([]);
+      setQuickSearching(false);
+      return undefined;
+    }
+
+    let active = true;
+    setQuickSearching(true);
+
+    const timer = setTimeout(async () => {
+      try {
+        const res = await axiosClient.get('/leads', {
+          params: { search: term, per_page: 6, page: 1 },
+        });
+        if (active) {
+          setQuickResults(res.data?.data?.leads || []);
+          setQuickDropdownOpen(true);
+        }
+      } catch {
+        if (active) setQuickResults([]);
+      } finally {
+        if (active) setQuickSearching(false);
+      }
+    }, 220);
+
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [quickQuery]);
 
   const handleLogout = async () => {
     await logout();
@@ -49,6 +120,10 @@ export default function Layout() {
             <span className="crm-nav-icon"><NavIcon name="leads" /></span>
             <span>{isAdmin ? 'All leads' : 'My leads'}</span>
           </NavLink>
+          <NavLink to="/follow-ups" className="crm-nav-link" onClick={onItemClick}>
+            <span className="crm-nav-icon"><NavIcon name="followups" /></span>
+            <span>Follow-ups</span>
+          </NavLink>
           <NavLink to="/leads/new" className="crm-nav-link" onClick={onItemClick}>
             <span className="crm-nav-icon"><NavIcon name="new" /></span>
             <span>New lead</span>
@@ -61,7 +136,7 @@ export default function Layout() {
             <nav className="crm-rail-nav">
               <NavLink to="/leads/import" className="crm-nav-link" onClick={onItemClick}>
                 <span className="crm-nav-icon"><NavIcon name="import" /></span>
-                <span>Import CSV</span>
+                <span>Import data</span>
               </NavLink>
               <NavLink to="/users" className="crm-nav-link" onClick={onItemClick}>
                 <span className="crm-nav-icon"><NavIcon name="users" /></span>
@@ -87,12 +162,10 @@ export default function Layout() {
 
   return (
     <div className="crm-shell d-flex flex-column flex-lg-row">
-      {/* Desktop Left Rail */}
       <aside className="crm-rail d-none d-lg-block">
         {renderRailContent(undefined)}
       </aside>
 
-      {/* Mobile Drawer */}
       {mobileOpen && (
         <>
           <div className="offcanvas-backdrop fade show d-lg-none" onClick={() => setMobileOpen(false)} />
@@ -114,9 +187,8 @@ export default function Layout() {
         </>
       )}
 
-      {/* Workspace Main Area */}
       <div className="flex-grow-1 d-flex flex-column min-w-0">
-        <header className="crm-topbar sticky-top px-3 px-lg-4 d-flex align-items-center justify-content-between">
+        <header className="crm-topbar sticky-top px-3 px-lg-4 d-flex align-items-center justify-content-between gap-3">
           <div className="d-flex align-items-center gap-2">
             <button
               type="button"
@@ -126,11 +198,75 @@ export default function Layout() {
             >
               Menu
             </button>
-            <span className="fw-medium text-secondary small">{currentTitle}</span>
+            <span className="fw-medium text-secondary small d-none d-sm-inline">{currentTitle}</span>
           </div>
 
-          <div className="d-flex align-items-center gap-2">
-            <Link to="/leads/new" className="btn btn-primary btn-sm d-none d-sm-inline-block">
+          {/* Global Quick Search */}
+          <div ref={searchBoxRef} className="position-relative flex-grow-1" style={{ maxWidth: '360px' }}>
+            <div className="input-group input-group-sm">
+              <input
+                ref={searchInputRef}
+                type="text"
+                className="form-control"
+                placeholder="Jump to lead (Ctrl+K)"
+                value={quickQuery}
+                onFocus={() => {
+                  if (quickQuery.trim().length >= 2) setQuickDropdownOpen(true);
+                }}
+                onChange={(e) => setQuickQuery(e.target.value)}
+              />
+              {quickQuery && (
+                <button
+                  type="button"
+                  className="btn btn-outline-secondary"
+                  onClick={() => {
+                    setQuickQuery('');
+                    setQuickResults([]);
+                    setQuickDropdownOpen(false);
+                  }}
+                >
+                  Clear
+                </button>
+              )}
+            </div>
+
+            {quickDropdownOpen && quickQuery.trim().length >= 2 && (
+              <div className="quick-search-popover shadow-sm">
+                {quickSearching ? (
+                  <div className="p-3 small text-muted text-center">Searching</div>
+                ) : quickResults.length === 0 ? (
+                  <div className="p-3 small text-muted text-center">No matching leads</div>
+                ) : (
+                  <div className="list-group list-group-flush">
+                    {quickResults.map((item) => (
+                      <Link
+                        key={item.id}
+                        to={`/leads/${item.id}`}
+                        className="list-group-item list-group-item-action py-2 px-3"
+                        onClick={() => {
+                          setQuickDropdownOpen(false);
+                          setQuickQuery('');
+                        }}
+                      >
+                        <div className="d-flex justify-content-between align-items-center gap-2">
+                          <div className="min-w-0">
+                            <div className="fw-medium text-dark small text-truncate">{item.name}</div>
+                            <div className="text-muted tabular-nums" style={{ fontSize: '12px' }}>
+                              {item.company ? `${item.company} · ` : ''}{item.country_code} {item.phone}
+                            </div>
+                          </div>
+                          <StatusBadge name={item.status_name} color={item.status_color} />
+                        </div>
+                      </Link>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+
+          <div className="d-flex align-items-center gap-2 flex-shrink-0">
+            <Link to="/leads/new" className="btn btn-primary btn-sm d-none d-md-inline-block">
               New lead
             </Link>
             <button

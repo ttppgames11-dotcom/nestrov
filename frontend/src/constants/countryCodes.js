@@ -16,9 +16,41 @@ export const COUNTRY_CODES = [
 export const STATUS_COLORS = [
   { value: 'primary', label: 'Blue (Primary)' },
   { value: 'info', label: 'Cyan (Info)' },
-  { value: 'warning', label: 'Yellow (Warning)' },
+  { value: 'warning', label: 'Amber (Warning)' },
   { value: 'secondary', label: 'Slate (Secondary)' },
   { value: 'success', label: 'Green (Success)' },
   { value: 'danger', label: 'Red (Danger)' },
   { value: 'dark', label: 'Dark' },
+];
+
+export const LEAD_PRIORITIES = [
+  { value: 'high', label: 'High' },
+  { value: 'medium', label: 'Medium' },
+  { value: 'low', label: 'Low' },
+];
+
+export const LEAD_SOURCES = [
+  'Website',
+  'Referral',
+  'LinkedIn',
+  'Cold Call',
+  'Campaign',
+  'Partner',
+  'Other',
+];
+
+export const ACTIVITY_TYPES = [
+  { value: 'call', label: 'Call' },
+  { value: 'email', label: 'Email' },
+  { value: 'meeting', label: 'Meeting' },
+  { value: 'note', label: 'Note' },
+];
+
+export const ACTIVITY_FILTER_TABS = [
+  { value: '', label: 'All' },
+  { value: 'call', label: 'Calls' },
+  { value: 'meeting', label: 'Meetings' },
+  { value: 'email', label: 'Emails' },
+  { value: 'note', label: 'Notes' },
+  { value: 'status_change', label: 'Stage changes' },
 ];

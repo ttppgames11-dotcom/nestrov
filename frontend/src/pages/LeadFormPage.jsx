@@ -12,9 +12,17 @@ export default function LeadFormPage() {
   const [statuses, setStatuses] = useState([]);
   const [initialValues, setInitialValues] = useState({
     name: '',
+    email: '',
+    company: '',
+    job_title: '',
     country_code: '+91',
     phone: '',
     status_id: '',
+    priority: 'medium',
+    source: '',
+    deal_value: '',
+    city: '',
+    notes: '',
   });
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
@@ -57,10 +65,18 @@ export default function LeadFormPage() {
           }
 
           setInitialValues({
-            name: lead.name,
-            country_code: lead.country_code,
-            phone: lead.phone,
+            name: lead.name || '',
+            email: lead.email || '',
+            company: lead.company || '',
+            job_title: lead.job_title || '',
+            country_code: lead.country_code || '+91',
+            phone: lead.phone || '',
             status_id: String(lead.status_id),
+            priority: lead.priority || 'medium',
+            source: lead.source || '',
+            deal_value: lead.deal_value !== null && lead.deal_value !== undefined ? String(lead.deal_value) : '',
+            city: lead.city || '',
+            notes: lead.notes || '',
           });
         }
 
@@ -123,7 +139,7 @@ export default function LeadFormPage() {
               <li className="breadcrumb-item active">{isEdit ? 'Edit' : 'New'}</li>
             </ol>
           </nav>
-          <h4 className="mb-0">{isEdit ? `Edit lead #${id}` : 'Add lead'}</h4>
+          <h4 className="mb-0">{isEdit ? `Edit lead #${id}` : 'New lead'}</h4>
         </div>
         <Link to={isEdit ? `/leads/${id}` : '/leads'} className="btn btn-outline-secondary btn-sm">
           Back
@@ -148,7 +164,7 @@ export default function LeadFormPage() {
         </div>
       ) : (
         <div className="row justify-content-center">
-          <div className="col-12 col-lg-7">
+          <div className="col-12 col-xl-9">
             <div className="card">
               <div className="card-header">Lead details</div>
               <div className="card-body">

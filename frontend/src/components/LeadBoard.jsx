@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { formatDate, getFollowUpBadge } from '../utils/formatters';
+import { formatCurrency, formatDate, getFollowUpBadge } from '../utils/formatters';
+import PriorityTag from './PriorityTag';
 import StatusBadge from './StatusBadge';
 
 export default function LeadBoard({
@@ -13,6 +14,7 @@ export default function LeadBoard({
   onRetry,
   onStatusChange,
   onQuickFollowUp,
+  onQuickView,
 }) {
   const [draggedLeadId, setDraggedLeadId] = useState(null);
   const [dragOverStatusId, setDragOverStatusId] = useState(null);
@@ -77,6 +79,7 @@ export default function LeadBoard({
     <div className="pipeline-board">
       {columns.map((col) => {
         const colLeads = leads.filter((l) => Number(l.status_id) === Number(col.id));
+        const colValue = colLeads.reduce((sum, item) => sum + (Number(item.deal_value) || 0), 0);
         const isDragOver = Number(dragOverStatusId) === Number(col.id);
 
         return (
@@ -94,7 +97,12 @@ export default function LeadBoard({
           >
             <div className="pipeline-col-header">
               <StatusBadge name={col.name} color={col.color} isActive={col.is_active} />
-              <span className="small text-muted fw-medium tabular-nums">{colLeads.length}</span>
+              <div className="text-end tabular-nums">
+                <span className="small text-dark fw-medium">{colLeads.length}</span>
+                {colValue > 0 && (
+                  <span className="small text-muted ms-2">{formatCurrency(colValue)}</span>
+                )}
+              </div>
             </div>
 
             <div className="pipeline-cards">
@@ -120,11 +128,26 @@ export default function LeadBoard({
                         <Link to={`/leads/${lead.id}`} className="fw-medium text-dark text-decoration-none">
                           {lead.name}
                         </Link>
-                        <span className="small text-muted tabular-nums">#{lead.id}</span>
+                        {lead.deal_value !== null && lead.deal_value !== undefined && (
+                          <span className="small fw-semibold text-dark tabular-nums">
+                            {formatCurrency(lead.deal_value)}
+                          </span>
+                        )}
                       </div>
 
-                      <div className="small text-secondary tabular-nums mb-2">
+                      {lead.company && (
+                        <div className="small text-secondary mb-1 text-truncate">
+                          {lead.company}{lead.job_title ? ` · ${lead.job_title}` : ''}
+                        </div>
+                      )}
+
+                      <div className="small text-muted tabular-nums mb-2">
                         {lead.country_code} {lead.phone}
+                      </div>
+
+                      <div className="d-flex flex-wrap align-items-center gap-2 mb-2">
+                        <PriorityTag priority={lead.priority} />
+                        {lead.source && <span className="activity-type-pill">{lead.source}</span>}
                       </div>
 
                       {(lead.next_interaction_date || (isAdmin && lead.creator_name)) && (
@@ -132,13 +155,13 @@ export default function LeadBoard({
                           {isAdmin && lead.creator_name && <span>{lead.creator_name}</span>}
                           {lead.next_interaction_date && (
                             <span className={due?.variant === 'danger' ? 'text-danger fw-medium' : ''}>
-                              Follow-up: {formatDate(lead.next_interaction_date)}
+                              Due: {formatDate(lead.next_interaction_date)}
                             </span>
                           )}
                         </div>
                       )}
 
-                      <div className="d-flex align-items-center justify-content-between gap-2 pt-2 border-top">
+                      <div className="d-flex align-items-center justify-content-between gap-1 pt-2 border-top">
                         <select
                           aria-label={`Change stage for ${lead.name}`}
                           className="form-select form-select-sm py-1"
@@ -157,6 +180,15 @@ export default function LeadBoard({
                           )}
                         </select>
 
+                        {onQuickView && (
+                          <button
+                            type="button"
+                            className="btn btn-outline-secondary btn-sm flex-shrink-0"
+                            onClick={() => onQuickView(lead)}
+                          >
+                            View
+                          </button>
+                        )}
                         <button
                           type="button"
                           className="btn btn-outline-secondary btn-sm flex-shrink-0"

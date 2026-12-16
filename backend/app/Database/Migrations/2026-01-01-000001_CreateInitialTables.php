@@ -104,6 +104,21 @@ class CreateInitialTables extends Migration
                 'type'       => 'VARCHAR',
                 'constraint' => 150,
             ],
+            'email' => [
+                'type'       => 'VARCHAR',
+                'constraint' => 150,
+                'null'       => true,
+            ],
+            'company' => [
+                'type'       => 'VARCHAR',
+                'constraint' => 150,
+                'null'       => true,
+            ],
+            'job_title' => [
+                'type'       => 'VARCHAR',
+                'constraint' => 100,
+                'null'       => true,
+            ],
             'country_code' => [
                 'type'       => 'VARCHAR',
                 'constraint' => 10,
@@ -116,6 +131,30 @@ class CreateInitialTables extends Migration
                 'type'       => 'INT',
                 'constraint' => 10,
                 'unsigned'   => true,
+            ],
+            'priority' => [
+                'type'       => 'ENUM',
+                'constraint' => ['low', 'medium', 'high'],
+                'default'    => 'medium',
+            ],
+            'source' => [
+                'type'       => 'VARCHAR',
+                'constraint' => 60,
+                'null'       => true,
+            ],
+            'deal_value' => [
+                'type'       => 'DECIMAL',
+                'constraint' => '12,2',
+                'null'       => true,
+            ],
+            'city' => [
+                'type'       => 'VARCHAR',
+                'constraint' => 100,
+                'null'       => true,
+            ],
+            'notes' => [
+                'type' => 'TEXT',
+                'null' => true,
             ],
             'created_by' => [
                 'type'       => 'INT',
@@ -135,6 +174,8 @@ class CreateInitialTables extends Migration
         $this->forge->addUniqueKey(['country_code', 'phone'], 'uq_leads_country_phone');
         $this->forge->addKey('status_id', false, false, 'idx_leads_status_id');
         $this->forge->addKey('created_by', false, false, 'idx_leads_created_by');
+        $this->forge->addKey('priority', false, false, 'idx_leads_priority');
+        $this->forge->addKey('source', false, false, 'idx_leads_source');
         $this->forge->addForeignKey('status_id', 'lead_statuses', 'id', 'CASCADE', 'RESTRICT', 'fk_leads_status');
         $this->forge->addForeignKey('created_by', 'users', 'id', 'CASCADE', 'RESTRICT', 'fk_leads_created_by');
         $this->forge->createTable('leads', true);
@@ -157,6 +198,11 @@ class CreateInitialTables extends Migration
                 'constraint' => 10,
                 'unsigned'   => true,
             ],
+            'activity_type' => [
+                'type'       => 'ENUM',
+                'constraint' => ['call', 'email', 'meeting', 'note', 'status_change'],
+                'default'    => 'note',
+            ],
             'message' => [
                 'type' => 'TEXT',
             ],
@@ -177,6 +223,7 @@ class CreateInitialTables extends Migration
         $this->forge->addKey('id', true);
         $this->forge->addKey('lead_id', false, false, 'idx_lead_updates_lead_id');
         $this->forge->addKey('next_interaction_date', false, false, 'idx_lead_updates_next_date');
+        $this->forge->addKey('created_at', false, false, 'idx_lead_updates_created_at');
         $this->forge->addForeignKey('lead_id', 'leads', 'id', 'CASCADE', 'CASCADE', 'fk_lead_updates_lead');
         $this->forge->addForeignKey('status_id', 'lead_statuses', 'id', 'CASCADE', 'RESTRICT', 'fk_lead_updates_status');
         $this->forge->addForeignKey('created_by', 'users', 'id', 'CASCADE', 'RESTRICT', 'fk_lead_updates_user');

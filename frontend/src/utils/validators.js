@@ -11,14 +11,20 @@ export function normalizePhone(phone) {
 export function validateLeadForm(values) {
   const errors = {};
   const name = String(values.name || '').trim();
+  const email = String(values.email || '').trim();
   const countryCode = normalizeCountryCode(values.country_code);
   const phone = normalizePhone(values.phone);
   const statusId = String(values.status_id || '').trim();
+  const dealValue = values.deal_value;
 
   if (!name) {
     errors.name = 'Lead name is required.';
   } else if (name.length < 2 || name.length > 150) {
     errors.name = 'Lead name must be between 2 and 150 characters.';
+  }
+
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    errors.email = 'Enter a valid email address.';
   }
 
   if (!countryCode) {
@@ -34,7 +40,14 @@ export function validateLeadForm(values) {
   }
 
   if (!statusId) {
-    errors.status_id = 'Please select a lead status.';
+    errors.status_id = 'Select a lead status.';
+  }
+
+  if (dealValue !== '' && dealValue !== null && dealValue !== undefined) {
+    const num = Number(dealValue);
+    if (Number.isNaN(num) || num < 0) {
+      errors.deal_value = 'Deal value must be zero or greater.';
+    }
   }
 
   return errors;
@@ -56,7 +69,7 @@ export function validateUserForm(values, isEdit = false) {
   if (!email) {
     errors.email = 'Email address is required.';
   } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-    errors.email = 'Please enter a valid email address.';
+    errors.email = 'Enter a valid email address.';
   }
 
   if (!isEdit && !password) {
@@ -66,7 +79,7 @@ export function validateUserForm(values, isEdit = false) {
   }
 
   if (!['admin', 'user'].includes(role)) {
-    errors.role = 'Please select a valid role.';
+    errors.role = 'Select a valid role.';
   }
 
   return errors;

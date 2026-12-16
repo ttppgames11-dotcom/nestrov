@@ -8,7 +8,7 @@ export default function LeadImportPage() {
   const [selectedFile, setSelectedFile] = useState(null);
   const [dragActive, setDragActive] = useState(false);
   const [uploading, setUploading] = useState(false);
-  const [downloadingTemplate, setDownloadingTemplate] = useState(false);
+  const [downloadingFormat, setDownloadingFormat] = useState('');
   const [error, setError] = useState('');
   const [result, setResult] = useState(null);
 
@@ -19,8 +19,9 @@ export default function LeadImportPage() {
       setSelectedFile(null);
       return;
     }
-    if (!file.name.toLowerCase().endsWith('.csv')) {
-      setError('Select a valid .csv file.');
+    const lower = file.name.toLowerCase();
+    if (!lower.endsWith('.csv') && !lower.endsWith('.xlsx') && !lower.endsWith('.xls')) {
+      setError('Select a valid .csv, .xlsx, or .xls file.');
       setSelectedFile(null);
       return;
     }
@@ -34,29 +35,36 @@ export default function LeadImportPage() {
     handleFileSelect(file);
   };
 
-  const handleDownloadTemplate = async () => {
-    setDownloadingTemplate(true);
+  const handleDownloadTemplate = async (format = 'csv') => {
+    setDownloadingFormat(format);
     try {
-      const res = await axiosClient.get('/leads/import-template', { responseType: 'blob' });
-      const blobUrl = window.URL.createObjectURL(new Blob([res.data], { type: 'text/csv;charset=utf-8;' }));
+      const res = await axiosClient.get('/leads/import-template', {
+        params: { format },
+        responseType: 'blob',
+      });
+      const mime =
+        format === 'xlsx'
+          ? 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+          : 'text/csv;charset=utf-8;';
+      const blobUrl = window.URL.createObjectURL(new Blob([res.data], { type: mime }));
       const link = document.createElement('a');
       link.href = blobUrl;
-      link.setAttribute('download', 'leads_import_template.csv');
+      link.setAttribute('download', `leads_import_template.${format}`);
       document.body.appendChild(link);
       link.click();
       link.remove();
       window.URL.revokeObjectURL(blobUrl);
     } catch (err) {
-      setError(extractApiError(err, 'Unable to download sample CSV.').message);
+      setError(extractApiError(err, 'Unable to download sample template.').message);
     } finally {
-      setDownloadingTemplate(false);
+      setDownloadingFormat('');
     }
   };
 
   const handleUpload = async (e) => {
     e.preventDefault();
     if (!selectedFile) {
-      setError('Choose a CSV file to import.');
+      setError('Choose a CSV or Excel file to import.');
       return;
     }
 
@@ -88,17 +96,25 @@ export default function LeadImportPage() {
         <div>
           <h4 className="mb-1">Import leads</h4>
           <p className="text-muted small mb-0">
-            Upload a CSV file with lead records.
+            Upload a CSV or Excel (.xlsx / .xls) file with lead records.
           </p>
         </div>
-        <div className="d-flex gap-2">
+        <div className="d-flex flex-wrap gap-2">
           <button
             type="button"
             className="btn btn-outline-secondary"
-            disabled={downloadingTemplate}
-            onClick={handleDownloadTemplate}
+            disabled={Boolean(downloadingFormat)}
+            onClick={() => handleDownloadTemplate('csv')}
           >
-            Download template
+            CSV template
+          </button>
+          <button
+            type="button"
+            className="btn btn-outline-secondary"
+            disabled={Boolean(downloadingFormat)}
+            onClick={() => handleDownloadTemplate('xlsx')}
+          >
+            Excel template
           </button>
           <Link to="/leads" className="btn btn-outline-secondary">
             Back to leads
@@ -111,7 +127,7 @@ export default function LeadImportPage() {
       <div className="row g-4">
         <div className="col-12 col-lg-5">
           <div className="card">
-            <div className="card-header">Upload CSV</div>
+            <div className="card-header">Upload file</div>
             <div className="card-body">
               <form onSubmit={handleUpload}>
                 <div
@@ -129,7 +145,7 @@ export default function LeadImportPage() {
                   <input
                     ref={fileInputRef}
                     type="file"
-                    accept=".csv,text/csv"
+                    accept=".csv,.xlsx,.xls,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel"
                     className="d-none"
                     onChange={(e) => handleFileSelect(e.target.files?.[0])}
                   />
@@ -142,7 +158,7 @@ export default function LeadImportPage() {
                     </div>
                   ) : (
                     <div>
-                      <div className="fw-medium text-dark">Drop a .csv file here or click to browse</div>
+                      <div className="fw-medium text-dark">Drop a .csv or .xlsx file here or click to browse</div>
                       <small className="text-muted">Max 5 MB</small>
                     </div>
                   )}
@@ -154,18 +170,24 @@ export default function LeadImportPage() {
                   disabled={!selectedFile || uploading}
                 >
                   {uploading && <span className="spinner-border spinner-border-sm me-2" />}
-                  Import CSV
+                  Import leads
                 </button>
               </form>
 
               <hr className="my-4" />
               <div className="fw-medium small mb-2">Required columns</div>
-              <ul className="small text-secondary mb-0 ps-3">
+              <ul className="small text-secondary mb-3 ps-3">
                 <li><code>name</code> — Lead full name</li>
                 <li><code>country_code</code> — Country prefix (e.g. +91)</li>
                 <li><code>phone</code> — Phone number digits (6–15 digits)</li>
                 <li><code>status</code> — Active status name (e.g. New)</li>
               </ul>
+
+              <div className="fw-medium small mb-2">Optional CRM columns</div>
+              <p className="small text-muted mb-0">
+                <code>email</code>, <code>company</code>, <code>job_title</code>, <code>priority</code> (low/medium/high),{' '}
+                <code>source</code>, <code>deal_value</code>, <code>city</code>, <code>notes</code>
+              </p>
             </div>
           </div>
         </div>

@@ -7,9 +7,12 @@ import DataTable from '../components/DataTable';
 import LeadBoard from '../components/LeadBoard';
 import LeadFilters from '../components/LeadFilters';
 import Pagination from '../components/Pagination';
+import PriorityTag from '../components/PriorityTag';
 import QuickFollowUpModal from '../components/QuickFollowUpModal';
+import QuickPreviewDrawer from '../components/QuickPreviewDrawer';
+import { LEAD_PRIORITIES } from '../constants/countryCodes';
 import { useAuth } from '../context/AuthContext';
-import { formatDate, formatDateTime } from '../utils/formatters';
+import { formatCurrency, formatDate } from '../utils/formatters';
 
 export default function LeadsListPage() {
   const { isAdmin } = useAuth();
@@ -20,7 +23,11 @@ export default function LeadsListPage() {
   const [viewMode, setViewMode] = useState(() => (searchParams.get('view') === 'board' ? 'board' : 'table'));
   const [searchInput, setSearchInput] = useState(() => searchParams.get('search') || '');
   const [statusInput, setStatusInput] = useState(() => searchParams.get('status_id') || '');
+  const [priorityInput, setPriorityInput] = useState(() => searchParams.get('priority') || '');
+  const [sourceInput, setSourceInput] = useState(() => searchParams.get('source') || '');
   const [creatorInput, setCreatorInput] = useState(() => searchParams.get('created_by') || '');
+  const [sortByInput, setSortByInput] = useState(() => searchParams.get('sort_by') || 'updated_at');
+  const [sortDirInput, setSortDirInput] = useState(() => searchParams.get('sort_dir') || 'desc');
 
   const [leads, setLeads] = useState([]);
   const [pagination, setPagination] = useState(null);
@@ -31,24 +38,38 @@ export default function LeadsListPage() {
   const [error, setError] = useState('');
   const [flash, setFlash] = useState(() => location.state?.flash || null);
 
-  const [exporting, setExporting] = useState(false);
+  // Interactive CRM states
+  const [selectedIds, setSelectedIds] = useState([]);
+  const [bulkProcessing, setBulkProcessing] = useState(false);
+  const [bulkDeleteConfirm, setBulkDeleteConfirm] = useState(false);
+
+  const [exportingFormat, setExportingFormat] = useState('');
   const [updatingStatusLeadId, setUpdatingStatusLeadId] = useState(null);
+  const [previewLeadId, setPreviewLeadId] = useState(null);
   const [followUpTarget, setFollowUpTarget] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleting, setDeleting] = useState(false);
 
   const currentSearch = searchParams.get('search') || '';
   const currentStatusId = searchParams.get('status_id') || '';
+  const currentPriority = searchParams.get('priority') || '';
+  const currentSource = searchParams.get('source') || '';
   const currentCreatedBy = searchParams.get('created_by') || '';
+  const currentSortBy = searchParams.get('sort_by') || 'updated_at';
+  const currentSortDir = searchParams.get('sort_dir') || 'desc';
   const currentPage = Number(searchParams.get('page') || 1);
   const currentPerPage = Number(searchParams.get('per_page') || 10);
 
   useEffect(() => {
     setSearchInput(currentSearch);
     setStatusInput(currentStatusId);
+    setPriorityInput(currentPriority);
+    setSourceInput(currentSource);
     setCreatorInput(currentCreatedBy);
+    setSortByInput(currentSortBy);
+    setSortDirInput(currentSortDir);
     setViewMode(searchParams.get('view') === 'board' ? 'board' : 'table');
-  }, [currentSearch, currentStatusId, currentCreatedBy, searchParams]);
+  }, [currentSearch, currentStatusId, currentPriority, currentSource, currentCreatedBy, currentSortBy, currentSortDir, searchParams]);
 
   useEffect(() => {
     if (location.state?.flash) {
@@ -84,14 +105,19 @@ export default function LeadsListPage() {
   const fetchLeads = useCallback(async () => {
     setLoading(true);
     setError('');
+    setSelectedIds([]);
     try {
       const isBoard = viewMode === 'board';
       const params = {
         page: isBoard ? 1 : currentPage,
         per_page: isBoard ? 100 : currentPerPage,
+        sort_by: currentSortBy,
+        sort_dir: currentSortDir,
       };
       if (currentSearch) params.search = currentSearch;
       if (!isBoard && currentStatusId) params.status_id = currentStatusId;
+      if (currentPriority) params.priority = currentPriority;
+      if (currentSource) params.source = currentSource;
       if (isAdmin && currentCreatedBy) params.created_by = currentCreatedBy;
 
       const res = await axiosClient.get('/leads', { params });
@@ -102,7 +128,7 @@ export default function LeadsListPage() {
     } finally {
       setLoading(false);
     }
-  }, [viewMode, currentPage, currentPerPage, currentSearch, currentStatusId, currentCreatedBy, isAdmin]);
+  }, [viewMode, currentPage, currentPerPage, currentSearch, currentStatusId, currentPriority, currentSource, currentCreatedBy, currentSortBy, currentSortDir, isAdmin]);
 
   useEffect(() => {
     fetchLeads();
@@ -112,14 +138,22 @@ export default function LeadsListPage() {
     const next = new URLSearchParams();
     const s = overrides.search !== undefined ? overrides.search : searchInput;
     const st = overrides.status_id !== undefined ? overrides.status_id : statusInput;
+    const pr = overrides.priority !== undefined ? overrides.priority : priorityInput;
+    const src = overrides.source !== undefined ? overrides.source : sourceInput;
     const cb = overrides.created_by !== undefined ? overrides.created_by : creatorInput;
+    const sb = overrides.sort_by !== undefined ? overrides.sort_by : sortByInput;
+    const sd = overrides.sort_dir !== undefined ? overrides.sort_dir : sortDirInput;
     const pg = overrides.page !== undefined ? overrides.page : 1;
     const pp = overrides.per_page !== undefined ? overrides.per_page : currentPerPage;
     const vw = overrides.view !== undefined ? overrides.view : viewMode;
 
     if (s.trim()) next.set('search', s.trim());
     if (st) next.set('status_id', st);
+    if (pr) next.set('priority', pr);
+    if (src) next.set('source', src);
     if (isAdmin && cb) next.set('created_by', cb);
+    if (sb !== 'updated_at') next.set('sort_by', sb);
+    if (sd !== 'desc') next.set('sort_dir', sd);
     if (vw === 'board') next.set('view', 'board');
     if (vw !== 'board' && pg > 1) next.set('page', String(pg));
     if (vw !== 'board' && pp !== 10) next.set('per_page', String(pp));
@@ -134,7 +168,11 @@ export default function LeadsListPage() {
   const handleResetFilters = () => {
     setSearchInput('');
     setStatusInput('');
+    setPriorityInput('');
+    setSourceInput('');
     setCreatorInput('');
+    setSortByInput('updated_at');
+    setSortDirInput('desc');
     const next = new URLSearchParams();
     if (viewMode === 'board') next.set('view', 'board');
     setSearchParams(next);
@@ -153,11 +191,33 @@ export default function LeadsListPage() {
       if (updated) {
         setLeads((prev) => prev.map((item) => (Number(item.id) === Number(lead.id) ? updated : item)));
       }
-      setFlash({ type: 'success', message: `Moved "${lead.name}" to ${updated?.status_name || 'new status'}.` });
+      setFlash({ type: 'success', message: `Moved "${lead.name}" to ${updated?.status_name || 'new stage'}.` });
     } catch (err) {
       setFlash({ type: 'danger', message: extractApiError(err, 'Failed to update status.').message });
     } finally {
       setUpdatingStatusLeadId(null);
+    }
+  };
+
+  const handleBulkAction = async (action, extraPayload = {}) => {
+    if (selectedIds.length === 0) return;
+    setBulkProcessing(true);
+    setFlash(null);
+
+    try {
+      const res = await axiosClient.post('/leads/bulk', {
+        ids: selectedIds,
+        action,
+        ...extraPayload,
+      });
+      setFlash({ type: 'success', message: res.data?.message || 'Bulk update applied.' });
+      setBulkDeleteConfirm(false);
+      fetchLeads();
+    } catch (err) {
+      setFlash({ type: 'danger', message: extractApiError(err, 'Bulk action failed.').message });
+      setBulkDeleteConfirm(false);
+    } finally {
+      setBulkProcessing(false);
     }
   };
 
@@ -170,14 +230,16 @@ export default function LeadsListPage() {
     fetchLeads();
   };
 
-  const handleExportCsv = async () => {
+  const handleExport = async (format = 'csv') => {
     if (!isAdmin) return;
-    setExporting(true);
+    setExportingFormat(format);
     setFlash(null);
     try {
-      const params = {};
+      const params = { format };
       if (currentSearch) params.search = currentSearch;
       if (currentStatusId) params.status_id = currentStatusId;
+      if (currentPriority) params.priority = currentPriority;
+      if (currentSource) params.source = currentSource;
       if (currentCreatedBy) params.created_by = currentCreatedBy;
 
       const res = await axiosClient.get('/leads/export', {
@@ -187,9 +249,13 @@ export default function LeadsListPage() {
 
       const disposition = res.headers['content-disposition'] || '';
       const filenameMatch = disposition.match(/filename="?([^"]+)"?/i);
-      const filename = filenameMatch?.[1] || 'leads_export.csv';
+      const filename = filenameMatch?.[1] || `leads_export.${format}`;
 
-      const blobUrl = window.URL.createObjectURL(new Blob([res.data], { type: 'text/csv;charset=utf-8;' }));
+      const mime =
+        format === 'xlsx'
+          ? 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+          : 'text/csv;charset=utf-8;';
+      const blobUrl = window.URL.createObjectURL(new Blob([res.data], { type: mime }));
       const link = document.createElement('a');
       link.href = blobUrl;
       link.setAttribute('download', filename);
@@ -198,11 +264,11 @@ export default function LeadsListPage() {
       link.remove();
       window.URL.revokeObjectURL(blobUrl);
 
-      setFlash({ type: 'success', message: 'CSV export downloaded.' });
+      setFlash({ type: 'success', message: `${format.toUpperCase()} export downloaded.` });
     } catch (err) {
-      setFlash({ type: 'danger', message: extractApiError(err, 'Failed to export CSV.').message });
+      setFlash({ type: 'danger', message: extractApiError(err, 'Failed to export leads.').message });
     } finally {
-      setExporting(false);
+      setExportingFormat('');
     }
   };
 
@@ -222,30 +288,66 @@ export default function LeadsListPage() {
     }
   };
 
+  const toggleSelectAll = () => {
+    if (leads.length > 0 && selectedIds.length === leads.length) {
+      setSelectedIds([]);
+    } else {
+      setSelectedIds(leads.map((l) => l.id));
+    }
+  };
+
+  const toggleSelectRow = (id) => {
+    setSelectedIds((prev) => (prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]));
+  };
+
   const activeStatuses = statuses.filter((s) => Number(s.is_active) === 1);
+  const allSelected = leads.length > 0 && selectedIds.length === leads.length;
 
   const columns = [
     {
-      key: 'id',
-      header: 'ID',
-      render: (row) => <span className="text-muted tabular-nums">#{row.id}</span>,
-    },
-    {
-      key: 'name',
-      header: 'Name',
+      key: 'select',
+      header: (
+        <input
+          type="checkbox"
+          className="form-check-input"
+          aria-label="Select all visible leads"
+          checked={allSelected}
+          onChange={toggleSelectAll}
+        />
+      ),
+      style: { width: '36px' },
       render: (row) => (
-        <Link to={`/leads/${row.id}`} className="fw-medium text-decoration-none">
-          {row.name}
-        </Link>
+        <input
+          type="checkbox"
+          className="form-check-input"
+          aria-label={`Select ${row.name}`}
+          checked={selectedIds.includes(row.id)}
+          onChange={() => toggleSelectRow(row.id)}
+        />
       ),
     },
     {
-      key: 'phone',
-      header: 'Phone',
+      key: 'name',
+      header: 'Lead & Company',
       render: (row) => (
-        <span className="tabular-nums">
-          {row.country_code} {row.phone}
-        </span>
+        <div>
+          <Link to={`/leads/${row.id}`} className="fw-medium text-decoration-none">
+            {row.name}
+          </Link>
+          <div className="small text-muted">
+            {[row.company, row.job_title].filter(Boolean).join(' · ') || `#${row.id}`}
+          </div>
+        </div>
+      ),
+    },
+    {
+      key: 'contact',
+      header: 'Contact',
+      render: (row) => (
+        <div>
+          <div className="tabular-nums">{row.country_code} {row.phone}</div>
+          {row.email && <div className="small text-muted">{row.email}</div>}
+        </div>
       ),
     },
     {
@@ -283,8 +385,18 @@ export default function LeadsListPage() {
       },
     },
     {
+      key: 'priority',
+      header: 'Priority',
+      render: (row) => <PriorityTag priority={row.priority} />,
+    },
+    {
+      key: 'deal_value',
+      header: 'Value',
+      render: (row) => <span className="tabular-nums">{formatCurrency(row.deal_value)}</span>,
+    },
+    {
       key: 'next_interaction_date',
-      header: 'Next follow-up',
+      header: 'Follow-up',
       render: (row) => (
         <span className="small text-muted tabular-nums">
           {row.next_interaction_date ? formatDate(row.next_interaction_date) : '—'}
@@ -301,11 +413,6 @@ export default function LeadsListPage() {
         ]
       : []),
     {
-      key: 'updated_at',
-      header: 'Updated',
-      render: (row) => <span className="small text-muted tabular-nums">{formatDateTime(row.updated_at)}</span>,
-    },
-    {
       key: 'actions',
       header: 'Actions',
       headerClassName: 'text-end',
@@ -315,13 +422,17 @@ export default function LeadsListPage() {
           <button
             type="button"
             className="btn btn-outline-secondary"
+            onClick={() => setPreviewLeadId(row.id)}
+          >
+            Quick view
+          </button>
+          <button
+            type="button"
+            className="btn btn-outline-secondary"
             onClick={() => setFollowUpTarget(row)}
           >
             Follow-up
           </button>
-          <Link to={`/leads/${row.id}`} className="btn btn-outline-secondary">
-            View
-          </Link>
           <Link to={`/leads/${row.id}/edit`} className="btn btn-outline-secondary">
             Edit
           </Link>
@@ -343,7 +454,7 @@ export default function LeadsListPage() {
         <div>
           <h4 className="mb-1">{isAdmin ? 'All leads' : 'My leads'}</h4>
           <p className="text-muted small mb-0">
-            {isAdmin ? 'Manage deals across all users' : 'Track and follow up on your assigned leads'}
+            {isAdmin ? 'Manage deals across all users' : 'Track and qualify your leads'}
           </p>
         </div>
         <div className="d-flex flex-wrap align-items-center gap-2">
@@ -367,21 +478,30 @@ export default function LeadsListPage() {
           {isAdmin && (
             <>
               <Link to="/leads/import" className="btn btn-outline-secondary">
-                Import CSV
+                Import
               </Link>
               <button
                 type="button"
                 className="btn btn-outline-secondary"
-                disabled={exporting}
-                onClick={handleExportCsv}
+                disabled={Boolean(exportingFormat)}
+                onClick={() => handleExport('csv')}
               >
-                {exporting && <span className="spinner-border spinner-border-sm me-2" />}
-                Export CSV
+                {exportingFormat === 'csv' && <span className="spinner-border spinner-border-sm me-2" />}
+                CSV
+              </button>
+              <button
+                type="button"
+                className="btn btn-outline-secondary"
+                disabled={Boolean(exportingFormat)}
+                onClick={() => handleExport('xlsx')}
+              >
+                {exportingFormat === 'xlsx' && <span className="spinner-border spinner-border-sm me-2" />}
+                Excel
               </button>
             </>
           )}
           <Link to="/leads/new" className="btn btn-primary">
-            Add lead
+            New lead
           </Link>
         </div>
       </div>
@@ -395,7 +515,11 @@ export default function LeadsListPage() {
           <LeadFilters
             search={searchInput}
             statusId={statusInput}
+            priority={priorityInput}
+            source={sourceInput}
             createdBy={creatorInput}
+            sortBy={sortByInput}
+            sortDir={sortDirInput}
             statuses={statuses}
             creators={creators}
             isAdmin={isAdmin}
@@ -405,15 +529,89 @@ export default function LeadsListPage() {
               setStatusInput(val);
               updateQueryParams({ status_id: val, page: 1 });
             }}
+            onPriorityChange={(val) => {
+              setPriorityInput(val);
+              updateQueryParams({ priority: val, page: 1 });
+            }}
+            onSourceChange={(val) => {
+              setSourceInput(val);
+              updateQueryParams({ source: val, page: 1 });
+            }}
             onCreatedByChange={(val) => {
               setCreatorInput(val);
               updateQueryParams({ created_by: val, page: 1 });
+            }}
+            onSortChange={(sb, sd) => {
+              setSortByInput(sb);
+              setSortDirInput(sd);
+              updateQueryParams({ sort_by: sb, sort_dir: sd, page: 1 });
             }}
             onSubmit={handleApplyFilters}
             onReset={handleResetFilters}
           />
         </div>
       </div>
+
+      {/* Bulk Action Bar */}
+      {viewMode === 'table' && selectedIds.length > 0 && (
+        <div className="bulk-action-bar d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+          <span className="small fw-medium tabular-nums">
+            {selectedIds.length} lead(s) selected
+          </span>
+          <div className="d-flex flex-wrap align-items-center gap-2">
+            <select
+              aria-label="Bulk move stage"
+              className="form-select form-select-sm w-auto"
+              value=""
+              disabled={bulkProcessing}
+              onChange={(e) => {
+                if (e.target.value) handleBulkAction('status', { status_id: Number(e.target.value) });
+              }}
+            >
+              <option value="">Move stage...</option>
+              {activeStatuses.map((st) => (
+                <option key={st.id} value={String(st.id)}>
+                  {st.name}
+                </option>
+              ))}
+            </select>
+
+            <select
+              aria-label="Bulk set priority"
+              className="form-select form-select-sm w-auto"
+              value=""
+              disabled={bulkProcessing}
+              onChange={(e) => {
+                if (e.target.value) handleBulkAction('priority', { priority: e.target.value });
+              }}
+            >
+              <option value="">Set priority...</option>
+              {LEAD_PRIORITIES.map((pr) => (
+                <option key={pr.value} value={pr.value}>
+                  {pr.label}
+                </option>
+              ))}
+            </select>
+
+            <button
+              type="button"
+              className="btn btn-outline-danger btn-sm"
+              disabled={bulkProcessing}
+              onClick={() => setBulkDeleteConfirm(true)}
+            >
+              Delete selected
+            </button>
+            <button
+              type="button"
+              className="btn btn-outline-secondary btn-sm"
+              disabled={bulkProcessing}
+              onClick={() => setSelectedIds([])}
+            >
+              Clear
+            </button>
+          </div>
+        </div>
+      )}
 
       {viewMode === 'board' ? (
         <LeadBoard
@@ -426,6 +624,7 @@ export default function LeadsListPage() {
           onRetry={fetchLeads}
           onStatusChange={handleInlineStatusChange}
           onQuickFollowUp={setFollowUpTarget}
+          onQuickView={(lead) => setPreviewLeadId(lead.id)}
         />
       ) : (
         <div className="card">
@@ -437,18 +636,18 @@ export default function LeadsListPage() {
             onRetry={fetchLeads}
             emptyTitle="No leads found"
             emptyDescription={
-              currentSearch || currentStatusId || currentCreatedBy
+              currentSearch || currentStatusId || currentPriority || currentSource || currentCreatedBy
                 ? 'Clear active filters to view all available leads.'
                 : 'Create a lead to get started.'
             }
             emptyAction={
-              currentSearch || currentStatusId || currentCreatedBy ? (
+              currentSearch || currentStatusId || currentPriority || currentSource || currentCreatedBy ? (
                 <button type="button" className="btn btn-sm btn-outline-secondary" onClick={handleResetFilters}>
                   Clear filters
                 </button>
               ) : (
                 <Link to="/leads/new" className="btn btn-sm btn-primary">
-                  Add lead
+                  New lead
                 </Link>
               )
             }
@@ -463,6 +662,18 @@ export default function LeadsListPage() {
           )}
         </div>
       )}
+
+      <QuickPreviewDrawer
+        leadId={previewLeadId}
+        onClose={() => setPreviewLeadId(null)}
+        onLogFollowUp={(lead) => {
+          setPreviewLeadId(null);
+          setFollowUpTarget(lead);
+        }}
+        onStatusUpdated={(updated) => {
+          setLeads((prev) => prev.map((item) => (Number(item.id) === Number(updated.id) ? updated : item)));
+        }}
+      />
 
       <QuickFollowUpModal
         lead={followUpTarget}
@@ -484,6 +695,17 @@ export default function LeadsListPage() {
         loading={deleting}
         onConfirm={handleConfirmDelete}
         onCancel={() => setDeleteTarget(null)}
+      />
+
+      <ConfirmDialog
+        open={bulkDeleteConfirm}
+        title="Delete selected leads"
+        message={`Permanently delete ${selectedIds.length} selected lead(s) and their follow-up history?`}
+        confirmLabel="Delete all"
+        confirmVariant="danger"
+        loading={bulkProcessing}
+        onConfirm={() => handleBulkAction('delete')}
+        onCancel={() => setBulkDeleteConfirm(false)}
       />
     </div>
   );
