@@ -734,3 +734,140 @@ h1, h2, h3, h4, h5, h6 {
   border-color: var(--accent);
   color: #ffffff;
 }
+
+/* Luxury Real Estate Login Canvas */
+.login-hero {
+  position: relative;
+  min-height: 100vh;
+  overflow: hidden;
+  background-color: #11151d;
+  color: #f8f7f4;
+  display: flex;
+  flex-direction: column;
+}
+
+@keyframes estateDrift {
+  0% {
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+  50% {
+    transform: scale(1.05) translate3d(-1%, -0.8%, 0);
+  }
+  100% {
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+}
+
+.login-backdrop {
+  position: absolute;
+  inset: 0;
+  background-image: url('/images/luxury-estate-bg.jpg');
+  background-size: cover;
+  background-position: center 42%;
+  animation: estateDrift 28s ease-in-out infinite;
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .login-backdrop {
+    animation: none;
+  }
+}
+
+.login-scrim {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(110deg, rgba(13, 17, 26, 0.88) 0%, rgba(13, 17, 26, 0.56) 48%, rgba(13, 17, 26, 0.72) 100%),
+    linear-gradient(180deg, rgba(13, 17, 26, 0.35) 0%, rgba(13, 17, 26, 0.1) 45%, rgba(13, 17, 26, 0.65) 100%);
+}
+
+.login-content {
+  position: relative;
+  z-index: 2;
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.login-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #e6c98e;
+}
+
+.login-display-title {
+  font-family: Georgia, "Times New Roman", serif;
+  font-weight: 400;
+  letter-spacing: -0.02em;
+  line-height: 1.12;
+  color: #ffffff;
+}
+
+.login-pillar {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background-color: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  backdrop-filter: blur(8px);
+  font-size: 12.5px;
+  color: rgba(248, 247, 244, 0.92);
+}
+
+.login-pillar-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: #e6c98e;
+}
+
+.login-glass-card {
+  width: 100%;
+  max-width: 430px;
+  background-color: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  border-radius: 14px;
+  box-shadow: 0 24px 60px rgba(7, 10, 17, 0.45);
+  color: var(--text-primary);
+}
+
+.login-submit-btn {
+  background-color: #162447;
+  border-color: #162447;
+  color: #ffffff;
+  height: 42px;
+  font-weight: 600;
+}
+
+.login-submit-btn:hover,
+.login-submit-btn:focus-visible {
+  background-color: #1e3a8a;
+  border-color: #1e3a8a;
+  color: #ffffff;
+}
+
+.login-demo-btn {
+  font-size: 12px;
+  padding: 4px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--border-hairline);
+  background-color: var(--bg-canvas);
+  color: var(--text-secondary);
+  transition: border-color 0.15s ease-out, color 0.15s ease-out, background-color 0.15s ease-out;
+}
+
+.login-demo-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+  background-color: var(--accent-soft);
+}
+
