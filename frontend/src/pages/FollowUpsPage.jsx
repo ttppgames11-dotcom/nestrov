@@ -103,7 +103,7 @@ export default function FollowUpsPage() {
               ))}
             </div>
 
-            <div style={{ minWidth: '240px' }}>
+            <div className="flex-grow-1 flex-md-grow-0" style={{ minWidth: '250px' }}>
               <input
                 type="text"
                 className="form-control form-control-sm"
@@ -118,7 +118,12 @@ export default function FollowUpsPage() {
 
       <div className="card">
         {loading ? (
-          <div className="text-center py-5 text-muted small">Loading follow-ups</div>
+          <div className="text-center py-5">
+            <div className="spinner-border spinner-border-sm text-secondary" role="status">
+              <span className="visually-hidden">Loading</span>
+            </div>
+            <p className="text-muted small mt-2 mb-0">Loading follow-ups</p>
+          </div>
         ) : error ? (
           <div className="text-center py-5">
             <p className="text-danger mb-2">{error}</p>

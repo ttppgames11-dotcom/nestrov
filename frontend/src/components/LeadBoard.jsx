@@ -107,8 +107,8 @@ export default function LeadBoard({
 
             <div className="pipeline-cards">
               {colLeads.length === 0 ? (
-                <div className="text-center py-4 text-muted small">
-                  No leads
+                <div className="pipeline-empty-drop">
+                  Drop lead here
                 </div>
               ) : (
                 colLeads.map((lead) => {

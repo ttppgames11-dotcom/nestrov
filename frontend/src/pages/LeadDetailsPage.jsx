@@ -310,9 +310,9 @@ export default function LeadDetailsPage() {
       )}
 
       {/* Split Workspace: Record Sidebar (Left) + Activity & Composer (Right) */}
-      <div className="row g-4">
+      <div className="row g-3">
         <div className="col-12 col-lg-4">
-          <div className="card mb-4">
+          <div className="card crm-sticky-panel mb-3">
             <div className="card-header">Contact &amp; deal details</div>
             <div className="card-body">
               <div className="mb-3 pb-3 border-bottom">
@@ -351,7 +351,7 @@ export default function LeadDetailsPage() {
                 </div>
               )}
 
-              <dl className="row mb-0 gy-2 small">
+              <dl className="row mb-0 gy-2 small crm-kv-list">
                 <dt className="col-5 text-muted fw-normal">Lead ID</dt>
                 <dd className="col-7 tabular-nums">#{lead.id}</dd>
 
@@ -403,7 +403,7 @@ export default function LeadDetailsPage() {
 
         <div className="col-12 col-lg-8">
           {/* Activity Composer */}
-          <div className="card mb-4">
+          <div className="card mb-3">
             <div className="card-header">Log activity or follow-up</div>
             <div className="card-body">
               <form onSubmit={handleAddUpdate} noValidate>

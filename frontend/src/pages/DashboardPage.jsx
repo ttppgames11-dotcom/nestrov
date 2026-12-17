@@ -128,8 +128,8 @@ export default function DashboardPage() {
             </div>
 
             <div className="col-6 col-lg-3">
-              <Link to="/follow-ups" className="text-decoration-none">
-                <div className="card h-100">
+              <Link to="/follow-ups" className="text-decoration-none d-block h-100">
+                <div className="card card-interactive h-100">
                   <div className="card-body">
                     <div className="text-muted small mb-1">Scheduled follow-ups</div>
                     <div className="fs-3 fw-semibold tabular-nums lh-sm text-dark">{followUpSummary.all}</div>
@@ -151,7 +151,7 @@ export default function DashboardPage() {
           </div>
 
           {/* 14-day Trend Chart + Stage Pipeline Breakdown */}
-          <div className="row g-4 mb-4">
+          <div className="row g-3 mb-4">
             <div className="col-12 col-xl-7">
               <div className="card h-100">
                 <div className="card-header d-flex justify-content-between align-items-center">
@@ -190,12 +190,12 @@ export default function DashboardPage() {
                         ))}
                   </div>
 
-                  <div className="d-flex flex-column gap-2">
+                  <div className="d-flex flex-column">
                     {statusCounts.map((st) => (
                       <Link
                         key={st.status_id}
                         to={`/leads?status_id=${st.status_id}`}
-                        className="d-flex justify-content-between align-items-center text-decoration-none py-1 border-bottom text-dark"
+                        className="d-flex justify-content-between align-items-center text-decoration-none py-2 border-bottom text-dark list-row-clean list-row-hover"
                       >
                         <StatusBadge name={st.status_name} color={st.color} isActive={st.is_active} />
                         <div className="small tabular-nums">
@@ -213,18 +213,18 @@ export default function DashboardPage() {
           </div>
 
           {/* Sources, Priority Mix & Scheduled Follow-ups */}
-          <div className="row g-4 mb-4">
+          <div className="row g-3 mb-4">
             <div className="col-12 col-lg-4">
               <div className="card h-100">
                 <div className="card-header">Priority &amp; lead sources</div>
                 <div className="card-body">
                   <div className="small fw-medium text-secondary mb-2">By priority</div>
-                  <div className="d-flex flex-column gap-2 mb-4">
+                  <div className="d-flex flex-column gap-1 mb-3">
                     {priorityCounts.map((pr) => (
                       <Link
                         key={pr.priority}
                         to={`/leads?priority=${pr.priority}`}
-                        className="d-flex justify-content-between align-items-center text-decoration-none text-dark"
+                        className="d-flex justify-content-between align-items-center text-decoration-none text-dark py-1 list-row-hover"
                       >
                         <PriorityTag priority={pr.priority} />
                         <span className="small tabular-nums">
@@ -265,7 +265,7 @@ export default function DashboardPage() {
                     View queue
                   </Link>
                 </div>
-                <div className="card-body p-0">
+                <div className="card-body p-0 crm-scroll-list">
                   {!dashboard.upcoming_follow_ups || dashboard.upcoming_follow_ups.length === 0 ? (
                     <div className="text-center py-5 px-3 text-muted small">
                       No upcoming follow-ups scheduled.
@@ -306,7 +306,7 @@ export default function DashboardPage() {
             <div className="col-12 col-lg-4">
               <div className="card h-100">
                 <div className="card-header">Recent activity</div>
-                <div className="card-body p-0">
+                <div className="card-body p-0 crm-scroll-list">
                   {recentActivities.length === 0 ? (
                     <div className="text-center py-5 px-3 text-muted small">
                       No activity logged yet.

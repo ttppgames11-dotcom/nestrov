@@ -418,7 +418,7 @@ export default function LeadsListPage() {
       headerClassName: 'text-end',
       cellClassName: 'text-end text-nowrap',
       render: (row) => (
-        <div className="btn-group btn-group-sm" role="group">
+        <div className="btn-group btn-group-sm crm-action-group" role="group">
           <button
             type="button"
             className="btn btn-outline-secondary"
@@ -476,7 +476,7 @@ export default function LeadsListPage() {
           </div>
 
           {isAdmin && (
-            <>
+            <div className="btn-group" role="group" aria-label="Import and export actions">
               <Link to="/leads/import" className="btn btn-outline-secondary">
                 Import
               </Link>
@@ -487,7 +487,7 @@ export default function LeadsListPage() {
                 onClick={() => handleExport('csv')}
               >
                 {exportingFormat === 'csv' && <span className="spinner-border spinner-border-sm me-2" />}
-                CSV
+                Export CSV
               </button>
               <button
                 type="button"
@@ -498,7 +498,7 @@ export default function LeadsListPage() {
                 {exportingFormat === 'xlsx' && <span className="spinner-border spinner-border-sm me-2" />}
                 Excel
               </button>
-            </>
+            </div>
           )}
           <Link to="/leads/new" className="btn btn-primary">
             New lead
