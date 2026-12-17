@@ -143,6 +143,55 @@ export default function UsersPage() {
     }
   };
 
+  const renderUserActions = (row, mobile = false) => {
+    const isSelf = Number(row.id) === Number(currentUser?.id);
+    const isActive = Number(row.is_active) === 1;
+    return (
+      <div className={mobile ? 'crm-action-grid mt-2' : 'btn-group btn-group-sm crm-action-group'}>
+        <button
+          type="button"
+          className={`btn ${mobile ? 'btn-sm ' : ''}btn-outline-secondary`}
+          onClick={() => openEditModal(row)}
+        >
+          Edit
+        </button>
+        <button
+          type="button"
+          className={`btn ${mobile ? 'btn-sm ' : ''}${isActive ? 'btn-outline-danger' : 'btn-outline-secondary'}`}
+          disabled={isSelf}
+          onClick={() => setToggleTarget(row)}
+        >
+          {isActive ? 'Deactivate' : 'Activate'}
+        </button>
+      </div>
+    );
+  };
+
+  const renderMobileUserCard = (row) => (
+    <div>
+      <div className="d-flex justify-content-between align-items-start gap-2 mb-1">
+        <div className="min-w-0">
+          <div className="fw-semibold text-truncate">
+            {row.name}
+            {Number(row.id) === Number(currentUser?.id) && (
+              <span className="text-muted small ms-2 fw-normal">(You)</span>
+            )}
+          </div>
+          <div className="small text-muted text-truncate">{row.email}</div>
+        </div>
+        <StatusBadge
+          name={Number(row.is_active) === 1 ? 'Active' : 'Inactive'}
+          color={Number(row.is_active) === 1 ? 'success' : 'secondary'}
+        />
+      </div>
+      <div className="d-flex justify-content-between align-items-center small text-secondary my-2 tabular-nums">
+        <span>Role: {row.role === 'admin' ? 'Admin' : 'User'}</span>
+        <span>{row.leads_count ?? 0} lead(s)</span>
+      </div>
+      {renderUserActions(row, true)}
+    </div>
+  );
+
   const columns = [
     { key: 'id', header: 'ID', render: (row) => <span className="text-muted tabular-nums">#{row.id}</span> },
     {
@@ -190,29 +239,7 @@ export default function UsersPage() {
       header: 'Actions',
       headerClassName: 'text-end',
       cellClassName: 'text-end text-nowrap',
-      render: (row) => {
-        const isSelf = Number(row.id) === Number(currentUser?.id);
-        const isActive = Number(row.is_active) === 1;
-        return (
-          <div className="btn-group btn-group-sm">
-            <button
-              type="button"
-              className="btn btn-outline-secondary"
-              onClick={() => openEditModal(row)}
-            >
-              Edit
-            </button>
-            <button
-              type="button"
-              className={`btn ${isActive ? 'btn-outline-danger' : 'btn-outline-secondary'}`}
-              disabled={isSelf}
-              onClick={() => setToggleTarget(row)}
-            >
-              {isActive ? 'Deactivate' : 'Activate'}
-            </button>
-          </div>
-        );
-      },
+      render: (row) => renderUserActions(row, false),
     },
   ];
 
@@ -314,6 +341,7 @@ export default function UsersPage() {
           loading={loading}
           error={error}
           onRetry={fetchUsers}
+          renderMobileCard={renderMobileUserCard}
           emptyTitle="No users found"
           emptyDescription="Clear active filters to list all users."
         />
@@ -364,7 +392,10 @@ export default function UsersPage() {
                         type="text"
                         className={`form-control ${formErrors.name ? 'is-invalid' : ''}`}
                         value={formValues.name}
-                        onChange={(e) => setFormValues((p) => ({ ...p, name: e.target.value }))}
+                        onChange={(e) => {
+                          setFormValues((p) => ({ ...p, name: e.target.value }));
+                          if (formErrors.name) setFormErrors((p) => ({ ...p, name: '' }));
+                        }}
                       />
                       {formErrors.name && <div className="invalid-feedback">{formErrors.name}</div>}
                     </div>
@@ -378,7 +409,10 @@ export default function UsersPage() {
                         type="email"
                         className={`form-control ${formErrors.email ? 'is-invalid' : ''}`}
                         value={formValues.email}
-                        onChange={(e) => setFormValues((p) => ({ ...p, email: e.target.value }))}
+                        onChange={(e) => {
+                          setFormValues((p) => ({ ...p, email: e.target.value }));
+                          if (formErrors.email) setFormErrors((p) => ({ ...p, email: '' }));
+                        }}
                       />
                       {formErrors.email && <div className="invalid-feedback">{formErrors.email}</div>}
                     </div>
@@ -392,7 +426,10 @@ export default function UsersPage() {
                         type="password"
                         className={`form-control ${formErrors.password ? 'is-invalid' : ''}`}
                         value={formValues.password}
-                        onChange={(e) => setFormValues((p) => ({ ...p, password: e.target.value }))}
+                        onChange={(e) => {
+                          setFormValues((p) => ({ ...p, password: e.target.value }));
+                          if (formErrors.password) setFormErrors((p) => ({ ...p, password: '' }));
+                        }}
                         placeholder={editingUser ? 'Leave blank to keep existing password' : 'Minimum 6 characters'}
                       />
                       {formErrors.password && <div className="invalid-feedback">{formErrors.password}</div>}

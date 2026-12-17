@@ -52,7 +52,7 @@ export default function Pagination({ pagination, onPageChange, onPerPageChange }
 
       {totalPages > 1 && (
         <nav aria-label="Pagination">
-          <ul className="pagination pagination-sm mb-0 tabular-nums">
+          <ul className="pagination pagination-sm mb-0 flex-wrap justify-content-center tabular-nums">
             <li className={`page-item ${currentPage <= 1 ? 'disabled' : ''}`}>
               <button
                 type="button"

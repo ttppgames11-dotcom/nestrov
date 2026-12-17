@@ -230,7 +230,7 @@ export default function Layout() {
       )}
 
       <div className="flex-grow-1 d-flex flex-column min-w-0">
-        <header className="crm-topbar sticky-top px-3 px-lg-4 d-flex align-items-center justify-content-between gap-3">
+        <header className="crm-topbar sticky-top px-3 px-lg-4 d-flex align-items-center justify-content-between gap-2 gap-sm-3">
           <div className="d-flex align-items-center gap-2 min-w-0">
             <button
               type="button"
@@ -316,7 +316,7 @@ export default function Layout() {
           </div>
 
           <div className="d-flex align-items-center gap-2 flex-shrink-0">
-            <Link to="/leads/new" className="btn btn-primary btn-sm">
+            <Link to="/leads/new" className="btn btn-primary btn-sm d-none d-sm-inline-flex">
               New lead
             </Link>
           </div>

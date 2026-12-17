@@ -639,6 +639,38 @@ h1, h2, h3, h4, h5, h6 {
   background-color: #faf9f6;
 }
 
+/* Responsive Mobile Card List */
+.crm-mobile-card {
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--border-hairline);
+}
+
+.crm-mobile-card:last-child {
+  border-bottom: 0;
+}
+
+.crm-action-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+@media (max-width: 575.98px) {
+  .pipeline-board {
+    scroll-snap-type: x proximity;
+  }
+
+  .pipeline-col {
+    width: min(84vw, 290px);
+    min-width: min(84vw, 290px);
+    scroll-snap-align: start;
+  }
+
+  .pipeline-cards {
+    max-height: none;
+  }
+}
+
 /* Follow-up Timeline */
 .timeline-list {
   position: relative;

@@ -97,3 +97,27 @@ export function validateStatusForm(values) {
 
   return errors;
 }
+
+export function validateFollowUpForm(values) {
+  const errors = {};
+  const statusId = String(values.status_id || '').trim();
+  const message = String(values.message || '').trim();
+  const nextDate = String(values.next_interaction_date || '').trim();
+
+  if (!statusId) {
+    errors.status_id = 'Select a status.';
+  }
+
+  if (!message) {
+    errors.message = 'Enter a follow-up note.';
+  } else if (message.length > 2000) {
+    errors.message = 'Message cannot exceed 2000 characters.';
+  }
+
+  if (nextDate && !/^\d{4}-\d{2}-\d{2}$/.test(nextDate)) {
+    errors.next_interaction_date = 'Enter a valid YYYY-MM-DD date.';
+  }
+
+  return errors;
+}
+

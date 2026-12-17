@@ -138,6 +138,49 @@ export default function StatusesPage() {
     }
   };
 
+  const renderStatusActions = (row, mobile = false) => {
+    const isActive = Number(row.is_active) === 1;
+    return (
+      <div className={mobile ? 'd-flex flex-wrap gap-2 mt-2' : 'btn-group btn-group-sm crm-action-group'}>
+        <button
+          type="button"
+          className={`btn ${mobile ? 'btn-sm flex-fill ' : ''}btn-outline-secondary`}
+          onClick={() => openEditModal(row)}
+        >
+          Edit
+        </button>
+        <button
+          type="button"
+          className={`btn ${mobile ? 'btn-sm flex-fill ' : ''}btn-outline-secondary`}
+          onClick={() => setToggleTarget(row)}
+        >
+          {isActive ? 'Deactivate' : 'Activate'}
+        </button>
+        <button
+          type="button"
+          className={`btn ${mobile ? 'btn-sm flex-fill ' : ''}btn-outline-danger`}
+          onClick={() => setDeleteTarget(row)}
+        >
+          Delete
+        </button>
+      </div>
+    );
+  };
+
+  const renderMobileStatusCard = (row) => (
+    <div>
+      <div className="d-flex justify-content-between align-items-center gap-2 mb-1">
+        <StatusBadge name={row.name} color={row.color} isActive={row.is_active} />
+        <span className="small text-muted tabular-nums">Order {row.sort_order}</span>
+      </div>
+      <div className="d-flex justify-content-between align-items-center small text-secondary my-2 tabular-nums">
+        <span>{Number(row.is_active) === 1 ? 'Active' : 'Inactive'}</span>
+        <span>{row.leads_count ?? 0} lead(s)</span>
+      </div>
+      {renderStatusActions(row, true)}
+    </div>
+  );
+
   const columns = [
     {
       key: 'sort_order',
@@ -173,34 +216,7 @@ export default function StatusesPage() {
       header: 'Actions',
       headerClassName: 'text-end',
       cellClassName: 'text-end text-nowrap',
-      render: (row) => {
-        const isActive = Number(row.is_active) === 1;
-        return (
-          <div className="btn-group btn-group-sm">
-            <button
-              type="button"
-              className="btn btn-outline-secondary"
-              onClick={() => openEditModal(row)}
-            >
-              Edit
-            </button>
-            <button
-              type="button"
-              className="btn btn-outline-secondary"
-              onClick={() => setToggleTarget(row)}
-            >
-              {isActive ? 'Deactivate' : 'Activate'}
-            </button>
-            <button
-              type="button"
-              className="btn btn-outline-danger"
-              onClick={() => setDeleteTarget(row)}
-            >
-              Delete
-            </button>
-          </div>
-        );
-      },
+      render: (row) => renderStatusActions(row, false),
     },
   ];
 
@@ -229,6 +245,7 @@ export default function StatusesPage() {
           loading={loading}
           error={error}
           onRetry={fetchStatuses}
+          renderMobileCard={renderMobileStatusCard}
           emptyTitle="No lead statuses found"
           emptyDescription="Add a status to classify leads."
         />
@@ -269,7 +286,10 @@ export default function StatusesPage() {
                         className={`form-control ${formErrors.name ? 'is-invalid' : ''}`}
                         placeholder="Qualified"
                         value={formValues.name}
-                        onChange={(e) => setFormValues((p) => ({ ...p, name: e.target.value }))}
+                        onChange={(e) => {
+                          setFormValues((p) => ({ ...p, name: e.target.value }));
+                          if (formErrors.name) setFormErrors((p) => ({ ...p, name: '' }));
+                        }}
                       />
                       {formErrors.name && <div className="invalid-feedback">{formErrors.name}</div>}
                     </div>

@@ -7,6 +7,7 @@ export default function DataTable({
   emptyTitle = 'No records found',
   emptyDescription = 'Try adjusting the search or filter criteria.',
   emptyAction,
+  renderMobileCard,
   keyField = 'id',
 }) {
   if (loading) {
@@ -22,7 +23,7 @@ export default function DataTable({
 
   if (error) {
     return (
-      <div className="text-center py-5">
+      <div className="text-center py-5 px-3">
         <p className="text-danger mb-2">{error}</p>
         {onRetry && (
           <button type="button" className="btn btn-outline-secondary btn-sm" onClick={onRetry}>
@@ -35,7 +36,7 @@ export default function DataTable({
 
   if (!data || data.length === 0) {
     return (
-      <div className="text-center py-5">
+      <div className="text-center py-5 px-3">
         <p className="fw-medium mb-1">{emptyTitle}</p>
         <p className="text-muted small mb-3">{emptyDescription}</p>
         {emptyAction}
@@ -43,7 +44,7 @@ export default function DataTable({
     );
   }
 
-  return (
+  const tableMarkup = (
     <div className="table-responsive">
       <table className="table table-hover align-middle mb-0">
         <thead>
@@ -68,5 +69,22 @@ export default function DataTable({
         </tbody>
       </table>
     </div>
+  );
+
+  if (!renderMobileCard) {
+    return tableMarkup;
+  }
+
+  return (
+    <>
+      <div className="d-none d-md-block">{tableMarkup}</div>
+      <div className="d-md-none">
+        {data.map((row, idx) => (
+          <div key={row[keyField] ?? idx} className="crm-mobile-card">
+            {renderMobileCard(row)}
+          </div>
+        ))}
+      </div>
+    </>
   );
 }

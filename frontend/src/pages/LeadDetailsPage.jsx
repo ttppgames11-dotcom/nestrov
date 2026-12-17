@@ -7,7 +7,9 @@ import ConfirmDialog from '../components/ConfirmDialog';
 import PriorityTag from '../components/PriorityTag';
 import StatusBadge from '../components/StatusBadge';
 import { ACTIVITY_FILTER_TABS, ACTIVITY_TYPES } from '../constants/countryCodes';
+import { useAuth } from '../context/AuthContext';
 import { formatCurrency, formatDate, formatDateTime, getFollowUpBadge } from '../utils/formatters';
+import { validateFollowUpForm } from '../utils/validators';
 
 function addDaysYmd(days) {
   const d = new Date();
@@ -20,6 +22,7 @@ function addDaysYmd(days) {
 
 export default function LeadDetailsPage() {
   const { id } = useParams();
+  const { user, isAdmin } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -132,9 +135,11 @@ export default function LeadDetailsPage() {
 
   const handleAddUpdate = async (e) => {
     e.preventDefault();
-    const localErrors = {};
-    if (!statusId) localErrors.status_id = 'Select a status.';
-    if (!message.trim()) localErrors.message = 'Enter a follow-up note.';
+    const localErrors = validateFollowUpForm({
+      status_id: statusId,
+      message,
+      next_interaction_date: nextDate,
+    });
 
     if (Object.keys(localErrors).length > 0) {
       setFormErrors(localErrors);
@@ -211,6 +216,7 @@ export default function LeadDetailsPage() {
     );
   }
 
+  const canModifyLead = isAdmin || Number(lead.created_by) === Number(user?.id);
   const activeStages = statuses.filter((s) => Number(s.is_active) === 1);
   const currentStageIndex = activeStages.findIndex((s) => Number(s.id) === Number(lead.status_id));
   const latestScheduled = updates.find((u) => Boolean(u.next_interaction_date));
@@ -256,16 +262,20 @@ export default function LeadDetailsPage() {
           <Link to="/leads" className="btn btn-outline-secondary">
             All leads
           </Link>
-          <Link to={`/leads/${lead.id}/edit`} className="btn btn-outline-secondary">
-            Edit details
-          </Link>
-          <button
-            type="button"
-            className="btn btn-outline-danger"
-            onClick={() => setDeleteDialogOpen(true)}
-          >
-            Delete
-          </button>
+          {canModifyLead && (
+            <>
+              <Link to={`/leads/${lead.id}/edit`} className="btn btn-outline-secondary">
+                Edit details
+              </Link>
+              <button
+                type="button"
+                className="btn btn-outline-danger"
+                onClick={() => setDeleteDialogOpen(true)}
+              >
+                Delete
+              </button>
+            </>
+          )}
         </div>
       </div>
 
@@ -295,7 +305,7 @@ export default function LeadDetailsPage() {
                   <button
                     key={st.id}
                     type="button"
-                    disabled={changingStage || isCurrent}
+                    disabled={changingStage || isCurrent || !canModifyLead}
                     onClick={() => handleStageSwitch(st.id)}
                     className={`stage-step-btn ${isCurrent ? 'is-current' : isPassed ? 'is-passed' : ''}`}
                   >

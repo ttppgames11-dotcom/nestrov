@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import axiosClient, { extractApiError } from '../api/axiosClient';
 import { ACTIVITY_TYPES } from '../constants/countryCodes';
+import { validateFollowUpForm } from '../utils/validators';
 import AlertMessage from './AlertMessage';
 
 function addDaysYmd(days) {
@@ -40,9 +41,11 @@ export default function QuickFollowUpModal({ lead, statuses = [], onClose, onSav
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    const localErrors = {};
-    if (!statusId) localErrors.status_id = 'Select a status.';
-    if (!message.trim()) localErrors.message = 'Enter a follow-up note.';
+    const localErrors = validateFollowUpForm({
+      status_id: statusId,
+      message,
+      next_interaction_date: nextDate,
+    });
 
     if (Object.keys(localErrors).length > 0) {
       setErrors(localErrors);
@@ -187,7 +190,12 @@ export default function QuickFollowUpModal({ lead, statuses = [], onClose, onSav
                     type="date"
                     className={`form-control ${errors.next_interaction_date ? 'is-invalid' : ''}`}
                     value={nextDate}
-                    onChange={(e) => setNextDate(e.target.value)}
+                    onChange={(e) => {
+                      setNextDate(e.target.value);
+                      if (errors.next_interaction_date) {
+                        setErrors((p) => ({ ...p, next_interaction_date: '' }));
+                      }
+                    }}
                   />
                   {errors.next_interaction_date && (
                     <div className="invalid-feedback">{errors.next_interaction_date}</div>

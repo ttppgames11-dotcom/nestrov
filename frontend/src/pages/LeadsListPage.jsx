@@ -15,7 +15,8 @@ import { useAuth } from '../context/AuthContext';
 import { formatCurrency, formatDate } from '../utils/formatters';
 
 export default function LeadsListPage() {
-  const { isAdmin } = useAuth();
+  const { user, isAdmin } = useAuth();
+  const canModifyLead = (row) => isAdmin || Number(row?.created_by) === Number(user?.id);
   const [searchParams, setSearchParams] = useSearchParams();
   const location = useLocation();
   const navigate = useNavigate();
@@ -303,6 +304,117 @@ export default function LeadsListPage() {
   const activeStatuses = statuses.filter((s) => Number(s.is_active) === 1);
   const allSelected = leads.length > 0 && selectedIds.length === leads.length;
 
+  const renderStageSelect = (row) => {
+    const dotColor = ['primary', 'secondary', 'success', 'danger', 'warning', 'info', 'dark'].includes(
+      row.status_color
+    )
+      ? row.status_color
+      : 'secondary';
+    const isUpdating = Number(updatingStatusLeadId) === Number(row.id);
+
+    return (
+      <div className="inline-stage-wrap">
+        <span className={`status-dot status-dot-${dotColor}`} aria-hidden="true" />
+        <select
+          aria-label={`Stage for ${row.name}`}
+          className="inline-stage-select"
+          value={String(row.status_id)}
+          disabled={isUpdating || !canModifyLead(row)}
+          onChange={(e) => handleInlineStatusChange(row, Number(e.target.value))}
+        >
+          {activeStatuses.map((st) => (
+            <option key={st.id} value={String(st.id)}>
+              {st.name}
+            </option>
+          ))}
+          {Number(row.status_is_active) === 0 && (
+            <option value={String(row.status_id)}>{row.status_name} (Inactive)</option>
+          )}
+        </select>
+      </div>
+    );
+  };
+
+  const renderRowActions = (row, mobile = false) => {
+    const allowed = canModifyLead(row);
+    return (
+      <div className={mobile ? 'crm-action-grid mt-3' : 'btn-group btn-group-sm crm-action-group'} role="group">
+        <button
+          type="button"
+          className={`btn ${mobile ? 'btn-sm ' : ''}btn-outline-secondary`}
+          onClick={() => setPreviewLeadId(row.id)}
+        >
+          Quick view
+        </button>
+        <button
+          type="button"
+          className={`btn ${mobile ? 'btn-sm ' : ''}btn-outline-secondary`}
+          onClick={() => setFollowUpTarget(row)}
+        >
+          Follow-up
+        </button>
+        {allowed && (
+          <>
+            <Link to={`/leads/${row.id}/edit`} className={`btn ${mobile ? 'btn-sm ' : ''}btn-outline-secondary`}>
+              Edit
+            </Link>
+            <button
+              type="button"
+              className={`btn ${mobile ? 'btn-sm ' : ''}btn-outline-danger`}
+              onClick={() => setDeleteTarget(row)}
+            >
+              Delete
+            </button>
+          </>
+        )}
+      </div>
+    );
+  };
+
+  const renderMobileLeadCard = (row) => (
+    <div>
+      <div className="d-flex justify-content-between align-items-start gap-2 mb-2">
+        <div className="d-flex align-items-start gap-2 min-w-0">
+          <input
+            type="checkbox"
+            className="form-check-input mt-1 flex-shrink-0"
+            aria-label={`Select ${row.name}`}
+            checked={selectedIds.includes(row.id)}
+            onChange={() => toggleSelectRow(row.id)}
+          />
+          <div className="min-w-0">
+            <Link to={`/leads/${row.id}`} className="fw-semibold text-decoration-none d-block text-truncate">
+              {row.name}
+            </Link>
+            <div className="small text-muted text-truncate">
+              {[row.company, row.job_title].filter(Boolean).join(' · ') || `#${row.id}`}
+            </div>
+          </div>
+        </div>
+        <span className="small fw-semibold tabular-nums flex-shrink-0">
+          {formatCurrency(row.deal_value)}
+        </span>
+      </div>
+
+      <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+        <span className="small text-dark tabular-nums">
+          {row.country_code} {row.phone}
+        </span>
+        <PriorityTag priority={row.priority} />
+      </div>
+
+      <div className="d-flex flex-wrap align-items-center justify-content-between gap-2">
+        {renderStageSelect(row)}
+        <div className="small text-muted tabular-nums">
+          {row.next_interaction_date ? `Due ${formatDate(row.next_interaction_date)}` : 'No follow-up'}
+          {isAdmin && row.creator_name ? ` · ${row.creator_name}` : ''}
+        </div>
+      </div>
+
+      {renderRowActions(row, true)}
+    </div>
+  );
+
   const columns = [
     {
       key: 'select',
@@ -353,36 +465,7 @@ export default function LeadsListPage() {
     {
       key: 'status',
       header: 'Stage',
-      render: (row) => {
-        const dotColor = ['primary', 'secondary', 'success', 'danger', 'warning', 'info', 'dark'].includes(
-          row.status_color
-        )
-          ? row.status_color
-          : 'secondary';
-        const isUpdating = Number(updatingStatusLeadId) === Number(row.id);
-
-        return (
-          <div className="inline-stage-wrap">
-            <span className={`status-dot status-dot-${dotColor}`} aria-hidden="true" />
-            <select
-              aria-label={`Stage for ${row.name}`}
-              className="inline-stage-select"
-              value={String(row.status_id)}
-              disabled={isUpdating}
-              onChange={(e) => handleInlineStatusChange(row, Number(e.target.value))}
-            >
-              {activeStatuses.map((st) => (
-                <option key={st.id} value={String(st.id)}>
-                  {st.name}
-                </option>
-              ))}
-              {Number(row.status_is_active) === 0 && (
-                <option value={String(row.status_id)}>{row.status_name} (Inactive)</option>
-              )}
-            </select>
-          </div>
-        );
-      },
+      render: renderStageSelect,
     },
     {
       key: 'priority',
@@ -417,34 +500,7 @@ export default function LeadsListPage() {
       header: 'Actions',
       headerClassName: 'text-end',
       cellClassName: 'text-end text-nowrap',
-      render: (row) => (
-        <div className="btn-group btn-group-sm crm-action-group" role="group">
-          <button
-            type="button"
-            className="btn btn-outline-secondary"
-            onClick={() => setPreviewLeadId(row.id)}
-          >
-            Quick view
-          </button>
-          <button
-            type="button"
-            className="btn btn-outline-secondary"
-            onClick={() => setFollowUpTarget(row)}
-          >
-            Follow-up
-          </button>
-          <Link to={`/leads/${row.id}/edit`} className="btn btn-outline-secondary">
-            Edit
-          </Link>
-          <button
-            type="button"
-            className="btn btn-outline-danger"
-            onClick={() => setDeleteTarget(row)}
-          >
-            Delete
-          </button>
-        </div>
-      ),
+      render: (row) => renderRowActions(row, false),
     },
   ];
 
@@ -634,6 +690,7 @@ export default function LeadsListPage() {
             loading={loading}
             error={error}
             onRetry={fetchLeads}
+            renderMobileCard={renderMobileLeadCard}
             emptyTitle="No leads found"
             emptyDescription={
               currentSearch || currentStatusId || currentPriority || currentSource || currentCreatedBy
